@@ -46,7 +46,10 @@ MQTT::~MQTT()
 bool
 MQTT::connect()
 {
-	mosq = mosquitto_new(id.c_str(), true, this);
+	disconnect();
+
+	// an empty client id is invalid, NULL lets the library generate one
+	mosq = mosquitto_new(id.empty() ? NULL : id.c_str(), true, this);
 	int rc;
 
 	if (mosq) {
@@ -60,11 +63,20 @@ MQTT::connect()
 			mosquitto_username_pw_set(mosq, username.c_str(), password.c_str());
 		}
 		rc = mosquitto_connect(mosq, host.c_str(), port, 5);
+		if (rc != MOSQ_ERR_SUCCESS) {
+			// the loop thread retries the connection
+			syslog(LOG_WARNING, "mqtt connect to %s:%d failed: %s", host.c_str(), port, mosquitto_strerror(rc));
+		}
 
-		mosquitto_loop_start(mosq);
+		rc = mosquitto_loop_start(mosq);
+		if (rc != MOSQ_ERR_SUCCESS) {
+			syslog(LOG_ERR, "mqtt loop start failed: %s", mosquitto_strerror(rc));
+			return false;
+		}
 		return true;
 	}
 
+	syslog(LOG_ERR, "mosquitto_new failed: %s", strerror(errno));
 	return false;
 }
 
@@ -75,6 +87,7 @@ MQTT::disconnect()
 		mosquitto_disconnect(mosq);
 		mosquitto_loop_stop(mosq, true);
 		mosquitto_destroy(mosq);
+		mosq = NULL;
 	}
 }
 
@@ -145,7 +158,10 @@ MQTT::int_message_callback(struct mosquitto *mosq, void *obj, const struct mosqu
 	MQTT* me = (MQTT*)obj;
 
 	String topic = message->topic;
-	String msg = (char*)message->payload;
+	String msg;
+	if (message->payload != NULL && message->payloadlen > 0) {
+		msg.add_memory(message->payload, message->payloadlen);
+	}
 	me->message_callback(topic, msg);
 }
 

@@ -2,36 +2,41 @@ cmake_minimum_required(VERSION 3.31)
 
 project("mb_mqttbridge"
 	VERSION 0.9
+	LANGUAGES CXX
 )
-
-set(CMAKE_VERBOSE_MAKEFILE ON)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED True)
 
-find_package(bwct 0.22 REQUIRED)
-if(${bwct_FOUND})
-    #message(STATUS "Found BWCT: ${bwct_PREFIX}")
-endif()
+include(GNUInstallDirs)
 
-find_package(bwctmb 0.21 REQUIRED)
-if(${bwctmb_FOUND})
-    #message(STATUS "Found BWCTMB: ${bwct_PREFIX}")
-endif()
+# minimum library versions, bwctmb::bwctmb brings bwct::bwct and all
+# its dependencies
+find_package(bwct 0.23 REQUIRED)
+find_package(bwctmb 0.22 REQUIRED)
 
-# workarround until the bwct cmake library support works
-include_directories(/usr/local/include)
-#target_link_libraries(${BWCT_LIBRARIES})
+# libmosquitto: prefer pkg-config, fall back to a plain library search
+find_package(PkgConfig QUIET)
+if(PKG_CONFIG_FOUND)
+	pkg_check_modules(MOSQUITTO QUIET IMPORTED_TARGET libmosquitto)
+endif()
+if(TARGET PkgConfig::MOSQUITTO)
+	set(MOSQUITTO_TARGET PkgConfig::MOSQUITTO)
+else()
+	find_path(MOSQUITTO_INCLUDE_DIR mosquitto.h)
+	find_library(MOSQUITTO_LIBRARY NAMES mosquitto)
+	if(NOT MOSQUITTO_INCLUDE_DIR OR NOT MOSQUITTO_LIBRARY)
+		message(FATAL_ERROR "libmosquitto not found")
+	endif()
+	add_library(mosquitto::mosquitto UNKNOWN IMPORTED)
+	set_target_properties(mosquitto::mosquitto PROPERTIES
+		IMPORTED_LOCATION "${MOSQUITTO_LIBRARY}"
+		INTERFACE_INCLUDE_DIRECTORIES "${MOSQUITTO_INCLUDE_DIR}"
+	)
+	set(MOSQUITTO_TARGET mosquitto::mosquitto)
+endif()
 
 add_executable(${PROJECT_NAME})
-
-# workarround until the bwct cmake library support works
-target_link_libraries(${PROJECT_NAME} /usr/local/lib/libbwct.a)
-target_link_libraries(${PROJECT_NAME} /usr/local/lib/libbwctmb.a)
-target_link_libraries(${PROJECT_NAME} -lpthread)
-target_link_libraries(${PROJECT_NAME} -lcrypt)
-target_link_directories(${PROJECT_NAME} PRIVATE /usr/local/lib)
-target_link_libraries(${PROJECT_NAME} -lmosquitto)
 
 target_sources(${PROJECT_NAME}
 	PRIVATE
@@ -45,17 +50,31 @@ target_sources(${PROJECT_NAME}
 		src/vendor_zgej.cc
 )
 
-include(GNUInstallDirs)
-
-# install the target and create export-set
-install(TARGETS ${PROJECT_NAME}
-    EXPORT "${PROJECT_NAME}Targets"
-    # these get default values from GNUInstallDirs, no need to set them
-    #RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR} # bin
-    #LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR} # lib
-    #ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR} # lib
-    # except for public headers, as we want them to be inside a library folder
-    PUBLIC_HEADER DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/${PROJECT_NAME} # include/SomeLibrary
-    INCLUDES DESTINATION ${CMAKE_INSTALL_INCLUDEDIR} # include
+target_compile_definitions(${PROJECT_NAME}
+	PRIVATE
+		MB_MQTTBRIDGE_VERSION="${PROJECT_VERSION}"
 )
 
+target_link_libraries(${PROJECT_NAME}
+	PRIVATE
+		bwctmb::bwctmb
+		${MOSQUITTO_TARGET}
+)
+
+# daemon, the rc script expects it in sbin
+install(TARGETS ${PROJECT_NAME}
+	RUNTIME DESTINATION ${CMAKE_INSTALL_SBINDIR}
+)
+
+# example configuration, the real one stays untouched
+install(FILES mb_mqttbridge.json
+	DESTINATION ${CMAKE_INSTALL_SYSCONFDIR}
+	RENAME mb_mqttbridge.json.sample
+)
+
+if(CMAKE_SYSTEM_NAME STREQUAL "FreeBSD")
+	install(PROGRAMS mb_mqttbridge.sh
+		DESTINATION ${CMAKE_INSTALL_SYSCONFDIR}/rc.d
+		RENAME mb_mqttbridge
+	)
+endif()

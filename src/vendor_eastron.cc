@@ -81,10 +81,10 @@ eastron_sdm630(Modbus& mb, Array<MQTT::RXbuf>& rxbuf, JSON& mqtt_data, uint8_t a
 			mqtt_data["C phase angle"].set_number(d_to_s(reg_to_f(int_inputs[5], int_inputs[4]), 3));
 		}
 		{
-			auto int_inputs = mb.read_input_registers(address, 0x003c, 2 * 3);
+			auto int_inputs = mb.read_input_registers(address, 0x003c, 2 * 4);
 			mqtt_data["total reactive power"].set_number(d_to_s(reg_to_f(int_inputs[1], int_inputs[0]), 3));
-			mqtt_data["total power factor"].set_number(d_to_s(reg_to_f(int_inputs[7], int_inputs[6]), 3));
-			mqtt_data["total angle"].set_number(d_to_s(reg_to_f(int_inputs[9], int_inputs[8]), 3));
+			mqtt_data["total power factor"].set_number(d_to_s(reg_to_f(int_inputs[3], int_inputs[2]), 3));
+			mqtt_data["total angle"].set_number(d_to_s(reg_to_f(int_inputs[7], int_inputs[6]), 3));
 		}
 		{
 			auto int_inputs = mb.read_input_registers(address, 0x0046, 2 * 5);
@@ -95,11 +95,11 @@ eastron_sdm630(Modbus& mb, Array<MQTT::RXbuf>& rxbuf, JSON& mqtt_data, uint8_t a
 			mqtt_data["reverse reactive energy"].set_number(d_to_s(reg_to_f(int_inputs[9], int_inputs[8]), 3));
 		}
 		{
-			auto int_inputs = mb.read_input_registers(address, 0x0054, 2 * 1);
+			auto int_inputs = mb.read_input_registers(address, 0x0034, 2 * 1);
 			mqtt_data["total active power"].set_number(d_to_s(reg_to_f(int_inputs[1], int_inputs[0]), 3));
 		}
 		{
-			auto int_inputs = mb.read_input_registers(address, 0x0064, 2 * 1);
+			auto int_inputs = mb.read_input_registers(address, 0x0038, 2 * 1);
 			mqtt_data["total apparent power"].set_number(d_to_s(reg_to_f(int_inputs[1], int_inputs[0]), 3));
 		}
 		{

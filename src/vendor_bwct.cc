@@ -203,16 +203,6 @@ rs485_jalousie(Modbus& mb, Array<MQTT::RXbuf>& rxbuf, JSON& mqtt_data, uint8_t a
 	}
 
 	{
-		auto bin_inputs = mb.read_discrete_inputs(address, 0, 4);
-		Array<JSON> inputs;
-
-		inputs[0] = bin_inputs[0];
-		inputs[1] = bin_inputs[1];
-		inputs[2] = bin_inputs[2];
-		inputs[3] = bin_inputs[3];
-		mqtt_data["input"] = inputs;
-	}
-	{
 		auto bin_inputs = mb.read_discrete_inputs(address, 0, 8);
 
 		Array<JSON> inputs;
@@ -250,8 +240,8 @@ rs485_relais6(Modbus& mb, Array<MQTT::RXbuf>& rxbuf, JSON& mqtt_data, uint8_t ad
 							mb.write_coil(address, x, val);
 						}
 					}
+					break;
 				}
-				break;
 			}
 		}
 	}
@@ -312,8 +302,12 @@ rs485_laserdistance(Modbus& mb, Array<MQTT::RXbuf>& rxbuf, JSON& mqtt_data, uint
 void
 eth_io88(Modbus& mb, Array<MQTT::RXbuf>& rxbuf, JSON& mqtt_data, uint8_t address, const String& maintopic, AArray<String>& devdata, JSON& dev_cfg)
 {
-	uint32_t major = -1;
-	uint32_t minor = -1;
+	// unknown version: assume all features are available
+	uint32_t major = UINT32_MAX;
+	uint32_t minor = UINT32_MAX;
+	auto version_ge = [&](uint32_t maj, uint32_t min) {
+		return (major > maj) || (major == maj && minor >= min);
+	};
 
 	if (devdata.exists("version")) {
 		Array<String> v = devdata["version"].split(".");
@@ -359,7 +353,7 @@ eth_io88(Modbus& mb, Array<MQTT::RXbuf>& rxbuf, JSON& mqtt_data, uint8_t address
 						for (int64_t x = 0; x <= tmp.max && x < 8; x++) {
 							if (tmp[x].is_number()) {
 								uint16_t val = tmp[x].get_numstr().getll();
-								mb.write_coil(address, x, val);
+								mb.write_register(address, x, val);
 							}
 						}
 					}
@@ -370,7 +364,7 @@ eth_io88(Modbus& mb, Array<MQTT::RXbuf>& rxbuf, JSON& mqtt_data, uint8_t address
 						for (int64_t x = 0; x <= tmp.max && x < 8; x++) {
 							if (tmp[x].is_number()) {
 								uint16_t val = tmp[x].get_numstr().getll();
-								mb.write_coil(address, x + 8, val);
+								mb.write_register(address, x + 8, val);
 							}
 						}
 					}
@@ -422,44 +416,42 @@ eth_io88(Modbus& mb, Array<MQTT::RXbuf>& rxbuf, JSON& mqtt_data, uint8_t address
 		mqtt_data["pwm_max"] = pwm_max;
 	}
 
-	if (major >= 0 && minor >= 7) {
+	if (version_ge(0, 7)) {
 		auto bin_counter = mb.read_input_registers(address, 0, 4 * 8);
 
 		Array<JSON> counters;
-		uint64_t vals[8];
 		for (int i = 0; i < 8; i++) {
 			uint64_t tmp = 0;
 			for (int j = 0; j < 4; j++) {
-				tmp |= bin_counter[i * 4 + j] << (j * 16);
+				tmp |= (uint64_t)bin_counter[i * 4 + j] << (j * 16);
 			}
 			counters[i].set_number(S + tmp);
-			vals[i] = tmp;
 		}
 		mqtt_data["counter"] = counters;
 	}
 
-	if (major >= 0 && minor >= 8) {
+	if (version_ge(0, 8)) {
 		auto bin_times = mb.read_input_registers(address, 32, 2 * 8);
 
 		Array<JSON> times;
 		for (int i = 0; i < 8; i++) {
 			uint64_t tmp = 0;
 			for (int j = 0; j < 2; j++) {
-				tmp |= bin_times[i * 4 + j] << (j * 16);
+				tmp |= (uint64_t)bin_times[i * 2 + j] << (j * 16);
 			}
 			times[i].set_number(d_to_s((((double)tmp) / 10000.0), 2));
 		}
 		mqtt_data["counttime"] = times;
 	}
 
-	if (major >= 0 && minor >= 10) {
+	if (version_ge(0, 10)) {
 		auto bin_times = mb.read_input_registers(address, 48, 2 * 8);
 
 		Array<JSON> times;
 		for (int i = 0; i < 8; i++) {
 			uint64_t tmp = 0;
 			for (int j = 0; j < 2; j++) {
-				tmp |= bin_times[i * 4 + j] << (j * 16);
+				tmp |= (uint64_t)bin_times[i * 2 + j] << (j * 16);
 			}
 			times[i].set_number(d_to_s((((double)tmp) / 10000.0), 2));
 		}
@@ -725,7 +717,7 @@ rs485_adcp_dac_2(Modbus& mb, Array<MQTT::RXbuf>& rxbuf, JSON& mqtt_data, uint8_t
 		auto int_inputs = mb.read_input_registers(address, 5, 8);
 		Array<JSON> adc;
 		for (int i = 0; i < 4; i++) {
-			double tmp = ((int32_t)int_inputs[i * 2 + 1] << 16) | int_inputs[i * 2];
+			double tmp = (int32_t)(((uint32_t)int_inputs[i * 2 + 1] << 16) | int_inputs[i * 2]);
 			tmp = tmp / (1 << 22) * (3.3 / 2.0); // normalize for ADC value range
 			tmp = tmp * 11.0 / 1.0; // normalize for input resistors
 			adc[i].set_number(d_to_s(tmp, 3));
@@ -761,7 +753,7 @@ rs485_adccp_dac_2(Modbus& mb, Array<MQTT::RXbuf>& rxbuf, JSON& mqtt_data, uint8_
 		auto int_inputs = mb.read_input_registers(address, 5, 8);
 		Array<JSON> adc;
 		for (int i = 0; i < 4; i++) {
-			double tmp = ((int32_t)int_inputs[i * 2 + 1] << 16) | int_inputs[i * 2];
+			double tmp = (int32_t)(((uint32_t)int_inputs[i * 2 + 1] << 16) | int_inputs[i * 2]);
 			tmp = tmp / (1 << 22) * (3.3 / 2.0); // normalize for ADC value range
 			tmp = tmp / 47.0; // normalize for shunt
 			adc[i].set_number(d_to_s(tmp, 3));
@@ -779,14 +771,15 @@ rs485_rfid125_disp(Modbus& mb, Array<MQTT::RXbuf>& rxbuf, JSON& mqtt_data, uint8
 			String key;
 			String tmp;
 			uint8_t nibble;
-			for (int i = 1; i <= int_inputs[0]; i++) {
+			int len = (int_inputs[0] > 10) ? 10 : int_inputs[0];
+			for (int i = 1; i <= len; i++) {
 				nibble = (int_inputs[i] >> 4) & 0x0f;
 				tmp.printf("%c", (nibble > 9) ? 'a' - 10 + nibble : '0' + nibble);
 				key += tmp;
 				nibble = int_inputs[i] & 0x0f;
 				tmp.printf("%c", (nibble > 9) ? 'a' - 10 + nibble : '0' + nibble);
 				key += tmp;
-				if (i < int_inputs[0]) {
+				if (i < len) {
 					key += ":";
 				}
 			}
@@ -804,14 +797,15 @@ rs485_rfid125(Modbus& mb, Array<MQTT::RXbuf>& rxbuf, JSON& mqtt_data, uint8_t ad
 			String key;
 			String tmp;
 			uint8_t nibble;
-			for (int i = 1; i <= int_inputs[0]; i++) {
+			int len = (int_inputs[0] > 10) ? 10 : int_inputs[0];
+			for (int i = 1; i <= len; i++) {
 				nibble = (int_inputs[i] >> 4) & 0x0f;
 				tmp.printf("%c", (nibble > 9) ? 'a' - 10 + nibble : '0' + nibble);
 				key += tmp;
 				nibble = int_inputs[i] & 0x0f;
 				tmp.printf("%c", (nibble > 9) ? 'a' - 10 + nibble : '0' + nibble);
 				key += tmp;
-				if (i < int_inputs[0]) {
+				if (i < len) {
 					key += ":";
 				}
 			}
@@ -854,11 +848,11 @@ rs485_ina226(Modbus& mb, Array<MQTT::RXbuf>& rxbuf, JSON& mqtt_data, uint8_t add
 			double tmpd;
 			int32_t tmp;
 
-			tmp = int_inputs[0] | (int_inputs[1] << 16);
+			tmp = (uint32_t)int_inputs[0] | ((uint32_t)int_inputs[1] << 16);
 			tmpd = (double)tmp / 1.25 / 1000;
 			sensor["voltage"].set_number(d_to_s(tmpd, 6));
 
-			tmp = int_inputs[2] | (int_inputs[3] << 16);
+			tmp = (uint32_t)int_inputs[2] | ((uint32_t)int_inputs[3] << 16);
 			tmpd = (double)tmp / 2.5 / 1000.0 / 1000.0;
 			sensor["shunt_voltage"].set_number(d_to_s(tmpd, 6));
 			sensors[0] = sensor;

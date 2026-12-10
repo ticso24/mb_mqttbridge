@@ -68,12 +68,11 @@ sighandler(int sig)
 
 float
 reg_to_f (uint16_t d0, uint16_t d1) {
-	union {
-		float f;
-		uint16_t i[2];
-	};
-	i[0] = d0;
-	i[1] = d1;
+	// d0 is the low word, d1 the high word of an IEEE754 single
+	uint32_t i = (uint32_t)d1 << 16 | d0;
+	float f;
+	static_assert(sizeof(f) == sizeof(i), "float must be 32 bit");
+	memcpy(&f, &i, sizeof(f));
 	return f;
 }
 
@@ -83,6 +82,19 @@ d_to_s(double val, int digits)
 	String ret;
 	ret.printf("%.*lf", digits, val);
 
+	return ret;
+}
+
+static String
+cfg_str(const JSON& cfg, const String& name, const String& def = "")
+{
+	if (!cfg.exists(name) || cfg[name].is_null()) {
+		return def;
+	}
+	if (cfg[name].is_number()) {
+		return cfg[name].get_numstr();
+	}
+	String ret = cfg[name];
 	return ret;
 }
 
@@ -140,19 +152,15 @@ ModbusLoop(void * arg)
 			if (!dev_mqtts.exists(dev)) {
 				MQTT& mqtt = dev_mqtts[dev];
 				JSON& mqtt_cfg = cfg["mqtt"];
-				String id = mqtt_cfg["id"];
+				String id = cfg_str(mqtt_cfg, "id");
 				if (!id.empty()) {
 					id += S + "[" + host + "]" + port + "/" + address;
 				}
 				mqtt.id = id;
-				String host = mqtt_cfg["host"];
-				mqtt.host = host;
-				String port = mqtt_cfg["port"];
-				mqtt.port = port.getll();
-				String username = mqtt_cfg["username"];
-				mqtt.username = username;
-				String password = mqtt_cfg["password"];
-				mqtt.password = password;
+				mqtt.host = cfg_str(mqtt_cfg, "host", "localhost");
+				mqtt.port = cfg_str(mqtt_cfg, "port", "1883").getll();
+				mqtt.username = cfg_str(mqtt_cfg, "username");
+				mqtt.password = cfg_str(mqtt_cfg, "password");
 				mqtt.maintopic = maintopic;
 				mqtt.rxbuf_enable = true;
 				mqtt.connect();
@@ -183,7 +191,23 @@ ModbusLoop(void * arg)
 				String product = devdata[dev]["product"];
 				if (!product.empty() && !vendor.empty()) {
 					if (!devfunctions.exists(vendor) || !devfunctions[vendor].exists(product)) {
-						throw(Error(S + "unknown product " + vendor + " " + product));
+						// no handler for this device: skip it without throwing,
+						// the catch below would sleep and block the whole bus
+						if (!devdata[dev].exists("unsupported")) {
+							devdata[dev]["unsupported"] = "1";
+							syslog(LOG_WARNING, "%s: unknown product %s %s, device ignored",
+							    maintopic.c_str(), vendor.c_str(), product.c_str());
+							lasttime[dev].tv_sec = 0;
+							lasttime[dev].tv_nsec = 0;
+						}
+						// report status at a low rate only
+						struct timespec timespecdiff;
+						timespecsub(&now, &lasttime[dev], &timespecdiff);
+						if (timespecdiff.tv_sec >= 60 || lasttime[dev].tv_sec == 0) {
+							mqtt.publish(maintopic + "/status", "offline", false, false, qos);
+							lasttime[dev] = now;
+						}
+						continue;
 					}
 				}
 				if (!devdata[dev].exists("version")) {
@@ -291,46 +315,63 @@ main(int argc, char *argv[]) {
 	argc -= optind;
 	argv += optind;
 
+	// read and check the config before daemonizing, so that errors are
+	// still visible and a relative config path still works
+	try {
+		File f;
+		f.open(configfile, O_RDONLY);
+		String json(f);
+		config.reset(new(JSON));
+		config->parse(json);
+	} catch (std::exception& e) {
+		fprintf(stderr, "failed to read config %s: %s\n", configfile.c_str(), e.what());
+		syslog(LOG_ERR, "failed to read config %s: %s", configfile.c_str(), e.what());
+		exit(1);
+	}
+
+	auto my_config = config;
+	JSON& cfg = *my_config.get();
+
+	if (!cfg.exists("mqtt")) {
+		fprintf(stderr, "no mqtt setup in config\n");
+		syslog(LOG_ERR, "no mqtt setup in config");
+		exit(1);
+	}
+	if (!cfg.exists("modbuses")) {
+		fprintf(stderr, "no modbus setup in config\n");
+		syslog(LOG_ERR, "no modbus setup in config");
+		exit(1);
+	}
+
 	if (!debug) {
-		daemon(0, 0);
+		if (daemon(0, 0) != 0) {
+			syslog(LOG_ERR, "daemon failed: %s", strerror(errno));
+			exit(1);
+		}
 	}
 
 	// write pidfile
-	{
+	try {
 		pid_t pid;
 		pid = getpid();
 		File pfile;
 		pfile.open(pidfile, O_RDWR | O_CREAT | O_TRUNC, S_IRUSR | S_IWUSR | S_IRGRP | S_IROTH);
 		pfile.write(String(pid) + "\n");
 		pfile.close();
-	}
-
-	{
-		File f;
-		f.open(configfile, O_RDONLY);
-		String json(f);
-		config.reset(new(JSON));
-		config->parse(json);
+	} catch (std::exception& e) {
+		syslog(LOG_ERR, "failed to write pidfile %s: %s", pidfile.c_str(), e.what());
 	}
 
 	mosquitto_lib_init();
 
-	auto my_config = config;
-	JSON& cfg = *my_config.get();
-
-	if (cfg.exists("mqtt")) {
+	{
 		JSON& mqtt_cfg = cfg["mqtt"];
-		String id = mqtt_cfg["id"];
-		main_mqtt.id = id;
-		String host = mqtt_cfg["host"];
-		main_mqtt.host = host;
-		String port = mqtt_cfg["port"];
-		main_mqtt.port = port.getll();
-		String username = mqtt_cfg["username"];
-		main_mqtt.username = username;
-		String password = mqtt_cfg["password"];
-		main_mqtt.password = password;
-		String maintopic = mqtt_cfg["maintopic"];
+		main_mqtt.id = cfg_str(mqtt_cfg, "id");
+		main_mqtt.host = cfg_str(mqtt_cfg, "host", "localhost");
+		main_mqtt.port = cfg_str(mqtt_cfg, "port", "1883").getll();
+		main_mqtt.username = cfg_str(mqtt_cfg, "username");
+		main_mqtt.password = cfg_str(mqtt_cfg, "password");
+		String maintopic = cfg_str(mqtt_cfg, "maintopic", "mb_mqttbridge");
 		main_mqtt.maintopic = maintopic;
 		main_mqtt.rxbuf_enable = true;
 		main_mqtt.autoonline = true;
@@ -343,16 +384,8 @@ main(int argc, char *argv[]) {
 			mqtt_data = tmp;
 		}
 		mqtt_data["product"] = String("mb_mqttbridge");
-		mqtt_data["version"] = String("0.9");
+		mqtt_data["version"] = String(MB_MQTTBRIDGE_VERSION);
 		main_mqtt.publish(maintopic + "/data", mqtt_data.generate(), true);
-	} else {
-		printf("no mqtt setup in config\n");
-		exit(1);
-	}
-
-	if (!cfg.exists("modbuses")) {
-		printf("no modbus setup in config\n");
-		exit(1);
 	}
 
 	// register devicefunctions

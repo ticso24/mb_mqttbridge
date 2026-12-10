@@ -49,6 +49,10 @@ using namespace bwct;
         } while (0)
 #endif
 
+#ifndef MB_MQTTBRIDGE_VERSION
+#define MB_MQTTBRIDGE_VERSION "0.9"
+#endif
+
 int main(int argc, char *argv[]);
 void usage(void);
 void siginit(void);

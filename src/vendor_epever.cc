@@ -66,18 +66,18 @@ Epever_Triron(Modbus& mb, Array<MQTT::RXbuf>& rxbuf, JSON& mqtt_data, uint8_t ad
 			auto int_inputs = mb.read_input_registers(address, 0x3100, 4);
 			mqtt_data["PV voltage"].set_number(d_to_s((double)int_inputs[0] / 100, 2));
 			mqtt_data["PV current"].set_number(d_to_s((double)int_inputs[1] / 100, 2));
-			mqtt_data["PV power"].set_number(d_to_s((double)((int32_t)int_inputs[3] << 16 | int_inputs[2]) / 100, 2));
+			mqtt_data["PV power"].set_number(d_to_s((double)(int32_t)((uint32_t)int_inputs[3] << 16 | int_inputs[2]) / 100, 2));
 		}
 		if (0) {
 			// value makes no sense, identic to PV power
 			auto int_inputs = mb.read_input_registers(address, 0x3106, 2);
-			mqtt_data["battery charging power"].set_number(d_to_s((double)((int32_t)int_inputs[1] << 16 | int_inputs[0]) / 100, 2));
+			mqtt_data["battery charging power"].set_number(d_to_s((double)(int32_t)((uint32_t)int_inputs[1] << 16 | int_inputs[0]) / 100, 2));
 		}
 		{
 			auto int_inputs = mb.read_input_registers(address, 0x310c, 4);
 			mqtt_data["load voltage"].set_number(d_to_s((double)int_inputs[0] / 100, 2));
 			mqtt_data["load current"].set_number(d_to_s((double)int_inputs[1] / 100, 2));
-			mqtt_data["load power"].set_number(d_to_s((double)((int32_t)int_inputs[3] << 16 | int_inputs[2]) / 100, 2));
+			mqtt_data["load power"].set_number(d_to_s((double)(int32_t)((uint32_t)int_inputs[3] << 16 | int_inputs[2]) / 100, 2));
 		}
 		{
 			auto int_inputs = mb.read_input_registers(address, 0x3110, 2);
@@ -110,7 +110,7 @@ Epever_Triron(Modbus& mb, Array<MQTT::RXbuf>& rxbuf, JSON& mqtt_data, uint8_t ad
 		{
 			auto int_inputs = mb.read_input_registers(address, 0x331a, 3);
 			mqtt_data["battery voltage"].set_number(d_to_s((double)int_inputs[0] / 100, 2));
-			mqtt_data["battery current"].set_number(d_to_s((double)((int32_t)int_inputs[2] << 16 | int_inputs[1]) / 100, 2));
+			mqtt_data["battery current"].set_number(d_to_s((double)(int32_t)((uint32_t)int_inputs[2] << 16 | int_inputs[1]) / 100, 2));
 		}
 		{
 			auto int_inputs = mb.read_holding_registers(address, 0x9000, 15);
@@ -145,11 +145,11 @@ Epever_Triron(Modbus& mb, Array<MQTT::RXbuf>& rxbuf, JSON& mqtt_data, uint8_t ad
 		}
 		{
 			auto int_inputs = mb.read_input_registers(address, 0x330a, 2);
-			mqtt_data["consumed energy"].set_number(d_to_s((double)((int32_t)int_inputs[1] << 16 | int_inputs[0]) / 100, 2));
+			mqtt_data["consumed energy"].set_number(d_to_s((double)(int32_t)((uint32_t)int_inputs[1] << 16 | int_inputs[0]) / 100, 2));
 		}
 		{
 			auto int_inputs = mb.read_input_registers(address, 0x3312, 2);
-			mqtt_data["generated energy"].set_number(d_to_s((double)((int32_t)int_inputs[1] << 16 | int_inputs[0]) / 100, 2));
+			mqtt_data["generated energy"].set_number(d_to_s((double)(int32_t)((uint32_t)int_inputs[1] << 16 | int_inputs[0]) / 100, 2));
 		}
 	}
 }
