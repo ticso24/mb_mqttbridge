@@ -103,6 +103,36 @@ empty(Modbus& mb, Array<MQTT::RXbuf>& rxbuf, JSON& mqtt_data, uint8_t address, c
 {
 }
 
+// Read Device Identification: devices following the Modbus specification use
+// MEI type 0x0e, older BWCT devices 0x0d, both answer a type they do not know
+// with a Modbus exception; the variant that worked is kept in devdata and tried
+// first next time, the other one is still tried, e.g. after a device exchange
+static String
+identification(Modbus& mb, uint8_t address, uint8_t num, AArray<String>& devdata)
+{
+	const bool legacy_first = (devdata.exists("identification") && devdata["identification"] == "legacy");
+	String firstmsg;
+	for (int attempt = 0; attempt < 2; attempt++) {
+		const bool legacy = (attempt == 0) ? legacy_first : !legacy_first;
+		try {
+			String ret = legacy ? mb.identification_legacy(address, num) : mb.identification(address, num);
+			devdata["identification"] = legacy ? "legacy" : "standard";
+			return ret;
+		} catch (Modbus::Error& e) {
+			if (e.get_errno() == 0) {
+				// no exception response (timeout, broken answer): no retry
+				throw;
+			}
+			if (attempt == 0) {
+				firstmsg = e.what();
+			} else {
+				throw Error(S + firstmsg + ", other variant: " + e.what());
+			}
+		}
+	}
+	throw Error("identification: not reached");
+}
+
 void*
 ModbusLoop(void * arg)
 {
@@ -173,7 +203,7 @@ ModbusLoop(void * arg)
 						String tmp = dev_cfg["vendor"];
 						vendor = tmp;
 					} else {
-						vendor = mb.identification(address, 0);
+						vendor = identification(mb, address, 0, devdata[dev]);
 					}
 					devdata[dev]["vendor"] = vendor;
 				}
@@ -184,7 +214,7 @@ ModbusLoop(void * arg)
 						String tmp = dev_cfg["product"];
 						product = tmp;
 					} else {
-						product = mb.identification(address, 1);
+						product = identification(mb, address, 1, devdata[dev]);
 					}
 					devdata[dev]["product"] = product;
 				}
@@ -216,7 +246,7 @@ ModbusLoop(void * arg)
 						String tmp = dev_cfg["version"];
 						version = tmp;
 					} else {
-						version = mb.identification(address, 2);
+						version = identification(mb, address, 2, devdata[dev]);
 					}
 					devdata[dev]["version"] = version;
 				}

@@ -13,7 +13,7 @@ include(GNUInstallDirs)
 # minimum library versions, bwctmb::bwctmb brings bwct::bwct and all
 # its dependencies
 find_package(bwct 0.23 REQUIRED)
-find_package(bwctmb 0.22 REQUIRED)
+find_package(bwctmb 0.23 REQUIRED)
 
 # libmosquitto: prefer pkg-config, fall back to a plain library search
 find_package(PkgConfig QUIET)
