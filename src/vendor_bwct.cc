@@ -161,7 +161,7 @@ eth_tpr_ldr(Modbus& mb, Array<MQTT::RXbuf>& rxbuf, JSON& mqtt_data, uint8_t addr
 
 	}
 
-	if (dev_cfg.exists("DS18B20")) {
+	if (dev_cfg.contains("DS18B20")) {
 		Array<JSON> ds18b20;
 		int64_t max_sensor = dev_cfg["DS18B20"].get_array().max;
 		for (int64_t i = 0; i <= max_sensor; i++) {
@@ -464,7 +464,7 @@ eth_io88p(Modbus& mb, Array<MQTT::RXbuf>& rxbuf, JSON& mqtt_data, uint8_t addres
 {
 	eth_io88(mb, rxbuf, mqtt_data, address, maintopic, devdata, dev_cfg);
 
-	if (dev_cfg.exists("DS18B20")) {
+	if (dev_cfg.contains("DS18B20")) {
 		Array<JSON> ds18b20;
 		int64_t max_sensor = dev_cfg["DS18B20"].get_array().max;
 		for (int64_t i = 0; i <= max_sensor; i++) {

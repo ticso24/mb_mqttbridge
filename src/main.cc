@@ -88,7 +88,7 @@ d_to_s(double val, int digits)
 static String
 cfg_str(const JSON& cfg, const String& name, const String& def = "")
 {
-	if (!cfg.exists(name) || cfg[name].is_null()) {
+	if (!cfg.contains(name) || cfg[name].is_null()) {
 		return def;
 	}
 	if (cfg[name].is_number()) {
@@ -148,7 +148,7 @@ ModbusLoop(void * arg)
 	String threadname = String() + "mb[" + host + "]@" + port;
 	pthread_setname_np(pthread_self(), threadname.c_str());
 	Modbus mb(host, port);
-	if (bus_cfg.exists("ignore_sequence")) {
+	if (bus_cfg.contains("ignore_sequence")) {
 		bool ignore_sequence;
 		ignore_sequence = bus_cfg["ignore_sequence"];
 		mb.set_ignore_sequence(ignore_sequence);
@@ -173,7 +173,7 @@ ModbusLoop(void * arg)
 				mqtt_data = tmp;
 			}
 			int qos = 0;
-			if (dev_cfg.exists("qos")) {
+			if (dev_cfg.contains("qos")) {
 				qos = dev_cfg["qos"].get_numstr().getll();
 			}
 
@@ -199,7 +199,7 @@ ModbusLoop(void * arg)
 			try {
 				if (!devdata[dev].contains("vendor")) {
 					String vendor;
-					if (dev_cfg.exists("vendor")) {
+					if (dev_cfg.contains("vendor")) {
 						String tmp = dev_cfg["vendor"];
 						vendor = tmp;
 					} else {
@@ -210,7 +210,7 @@ ModbusLoop(void * arg)
 				String vendor = devdata[dev]["vendor"];
 				if (!devdata[dev].contains("product")) {
 					String product;
-					if (dev_cfg.exists("product")) {
+					if (dev_cfg.contains("product")) {
 						String tmp = dev_cfg["product"];
 						product = tmp;
 					} else {
@@ -242,7 +242,7 @@ ModbusLoop(void * arg)
 				}
 				if (!devdata[dev].contains("version")) {
 					String version;
-					if (dev_cfg.exists("version")) {
+					if (dev_cfg.contains("version")) {
 						String tmp = dev_cfg["version"];
 						version = tmp;
 					} else {
@@ -261,7 +261,7 @@ ModbusLoop(void * arg)
 				}
 				bool poll = true;
 				double intervall = 1.0;
-				if (dev_cfg.exists("min_pollintervall")) {
+				if (dev_cfg.contains("min_pollintervall")) {
 					String tmp = dev_cfg["min_pollintervall"].get_numstr();
 					intervall = (double)tmp.getd();
 				}
@@ -362,12 +362,12 @@ main(int argc, char *argv[]) {
 	auto my_config = config;
 	JSON& cfg = *my_config.get();
 
-	if (!cfg.exists("mqtt")) {
+	if (!cfg.contains("mqtt")) {
 		fprintf(stderr, "no mqtt setup in config\n");
 		syslog(LOG_ERR, "no mqtt setup in config");
 		exit(1);
 	}
-	if (!cfg.exists("modbuses")) {
+	if (!cfg.contains("modbuses")) {
 		fprintf(stderr, "no modbus setup in config\n");
 		syslog(LOG_ERR, "no modbus setup in config");
 		exit(1);

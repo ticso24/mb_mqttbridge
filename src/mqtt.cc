@@ -191,7 +191,7 @@ MQTT::get_rxbuf()
 void
 MQTT::check_online(const JSON& element)
 {
-	if (element.exists("status_topic")) {
+	if (element.contains("status_topic")) {
 		String status_topic = element["status_topic"];
 		String status = (*this)[status_topic];
 		if (status != "online") {
