@@ -216,7 +216,7 @@ MQTT::operator[](const String& topic)
 	bool existing;
 
 	rxdata_mtx.lock();
-	if (rxdata.exists(topic)) {
+	if (rxdata.contains(topic)) {
 		ret = rxdata[topic];
 		existing = true;
 	} else {

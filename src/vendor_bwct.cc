@@ -309,7 +309,7 @@ eth_io88(Modbus& mb, Array<MQTT::RXbuf>& rxbuf, JSON& mqtt_data, uint8_t address
 		return (major > maj) || (major == maj && minor >= min);
 	};
 
-	if (devdata.exists("version")) {
+	if (devdata.contains("version")) {
 		Array<String> v = devdata["version"].split(".");
 		if (v.max >= 0) {
 			major = v[0].getll();

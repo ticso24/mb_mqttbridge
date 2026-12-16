@@ -110,7 +110,7 @@ empty(Modbus& mb, Array<MQTT::RXbuf>& rxbuf, JSON& mqtt_data, uint8_t address, c
 static String
 identification(Modbus& mb, uint8_t address, uint8_t num, AArray<String>& devdata)
 {
-	const bool legacy_first = (devdata.exists("identification") && devdata["identification"] == "legacy");
+	const bool legacy_first = (devdata.contains("identification") && devdata["identification"] == "legacy");
 	String firstmsg;
 	for (int attempt = 0; attempt < 2; attempt++) {
 		const bool legacy = (attempt == 0) ? legacy_first : !legacy_first;
@@ -197,7 +197,7 @@ ModbusLoop(void * arg)
 			};
 			MQTT& mqtt = dev_mqtts[dev];
 			try {
-				if (!devdata[dev].exists("vendor")) {
+				if (!devdata[dev].contains("vendor")) {
 					String vendor;
 					if (dev_cfg.exists("vendor")) {
 						String tmp = dev_cfg["vendor"];
@@ -208,7 +208,7 @@ ModbusLoop(void * arg)
 					devdata[dev]["vendor"] = vendor;
 				}
 				String vendor = devdata[dev]["vendor"];
-				if (!devdata[dev].exists("product")) {
+				if (!devdata[dev].contains("product")) {
 					String product;
 					if (dev_cfg.exists("product")) {
 						String tmp = dev_cfg["product"];
@@ -220,10 +220,10 @@ ModbusLoop(void * arg)
 				}
 				String product = devdata[dev]["product"];
 				if (!product.empty() && !vendor.empty()) {
-					if (!devfunctions.exists(vendor) || !devfunctions[vendor].exists(product)) {
+					if (!devfunctions.contains(vendor) || !devfunctions[vendor].contains(product)) {
 						// no handler for this device: skip it without throwing,
 						// the catch below would sleep and block the whole bus
-						if (!devdata[dev].exists("unsupported")) {
+						if (!devdata[dev].contains("unsupported")) {
 							devdata[dev]["unsupported"] = "1";
 							syslog(LOG_WARNING, "%s: unknown product %s %s, device ignored",
 							    maintopic.c_str(), vendor.c_str(), product.c_str());
@@ -240,7 +240,7 @@ ModbusLoop(void * arg)
 						continue;
 					}
 				}
-				if (!devdata[dev].exists("version")) {
+				if (!devdata[dev].contains("version")) {
 					String version;
 					if (dev_cfg.exists("version")) {
 						String tmp = dev_cfg["version"];
@@ -272,13 +272,13 @@ ModbusLoop(void * arg)
 					poll = false;
 				}
 				if (poll) {
-					if (devdata[dev].exists("vendor")) {
+					if (devdata[dev].contains("vendor")) {
 						mqtt_data["vendor"] = devdata[dev]["vendor"];
 					}
-					if (devdata[dev].exists("product")) {
+					if (devdata[dev].contains("product")) {
 						mqtt_data["product"] = devdata[dev]["product"];
 					}
-					if (devdata[dev].exists("version")) {
+					if (devdata[dev].contains("version")) {
 						mqtt_data["version"] = devdata[dev]["version"];
 					}
 					if (!product.empty() && !vendor.empty()) {
