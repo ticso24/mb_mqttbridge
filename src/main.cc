@@ -85,6 +85,16 @@ d_to_s(double val, int digits)
 	return ret;
 }
 
+JSON
+d_to_json(double val, int digits)
+{
+	JSON ret;
+	if (std::isfinite(val)) {
+		ret.set_number(d_to_s(val, digits));
+	}
+	return ret;
+}
+
 static String
 cfg_str(const JSON& cfg, const String& name, const String& def = "")
 {

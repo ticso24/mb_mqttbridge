@@ -170,7 +170,7 @@ eth_tpr_ldr(Modbus& mb, Array<MQTT::RXbuf>& rxbuf, JSON& mqtt_data, uint8_t addr
 				int16_t value = mb.read_input_register(address, sensor_register);
 				double temp = (double)value / 16;
 				AArray<JSON> sensor;
-				sensor["temperature"].set_number(d_to_s(temp, 4));
+				sensor["temperature"] = d_to_json(temp, 4);
 				ds18b20[i] = sensor;
 			} catch (...) {
 			}
@@ -276,8 +276,8 @@ rs485_shtc3(Modbus& mb, Array<MQTT::RXbuf>& rxbuf, JSON& mqtt_data, uint8_t addr
 	double humid = (double)int_inputs[1] / 10.0;
 	Array<JSON> shtc;
 	AArray<JSON> sensor;
-	sensor["temperature"].set_number(d_to_s(temp, 1));
-	sensor["humidity"].set_number(d_to_s(humid, 1));
+	sensor["temperature"] = d_to_json(temp, 1);
+	sensor["humidity"] = d_to_json(humid, 1);
 	shtc[0] = sensor;
 	mqtt_data["SHTC3"] = shtc;
 }
@@ -439,7 +439,7 @@ eth_io88(Modbus& mb, Array<MQTT::RXbuf>& rxbuf, JSON& mqtt_data, uint8_t address
 			for (int j = 0; j < 2; j++) {
 				tmp |= (uint64_t)bin_times[i * 2 + j] << (j * 16);
 			}
-			times[i].set_number(d_to_s((((double)tmp) / 10000.0), 2));
+			times[i] = d_to_json((((double)tmp) / 10000.0), 2);
 		}
 		mqtt_data["counttime"] = times;
 	}
@@ -453,7 +453,7 @@ eth_io88(Modbus& mb, Array<MQTT::RXbuf>& rxbuf, JSON& mqtt_data, uint8_t address
 			for (int j = 0; j < 2; j++) {
 				tmp |= (uint64_t)bin_times[i * 2 + j] << (j * 16);
 			}
-			times[i].set_number(d_to_s((((double)tmp) / 10000.0), 2));
+			times[i] = d_to_json((((double)tmp) / 10000.0), 2);
 		}
 		mqtt_data["counttime_timer"] = times;
 	}
@@ -473,7 +473,7 @@ eth_io88p(Modbus& mb, Array<MQTT::RXbuf>& rxbuf, JSON& mqtt_data, uint8_t addres
 				int16_t value = mb.read_input_register(address, sensor_register);
 				double temp = (double)value / 16;
 				AArray<JSON> sensor;
-				sensor["temperature"].set_number(d_to_s(temp, 4));
+				sensor["temperature"] = d_to_json(temp, 4);
 				ds18b20[i] = sensor;
 			} catch (...) {
 			}
@@ -575,7 +575,7 @@ rs485_adc_dac(Modbus& mb, Array<MQTT::RXbuf>& rxbuf, JSON& mqtt_data, uint8_t ad
 			double tmp = int_inputs[reg_values[i]];
 			tmp = tmp / (1 << 10) * 1.1; // normalize for ADC value range
 			tmp = tmp * 11.0 / 1.0; // normalize for input resistors
-			adc[i].set_number(d_to_s(tmp, 3));
+			adc[i] = d_to_json(tmp, 3);
 		}
 		mqtt_data["adc"] = adc;
 		mqtt_data["ref"].set_number(S + int_inputs[9]);
@@ -588,7 +588,7 @@ rs485_adc_dac(Modbus& mb, Array<MQTT::RXbuf>& rxbuf, JSON& mqtt_data, uint8_t ad
 			double tmp = int_outputs[i];
 			tmp = tmp / (1 << 12) * 2.048; // normalize for DAC value range
 			tmp = tmp * 11.0 / 1.0; // normalize for output resistors
-			dac[i].set_number(d_to_s(tmp, 3));
+			dac[i] = d_to_json(tmp, 3);
 		}
 		mqtt_data["dac"] = dac;
 	}
@@ -630,7 +630,7 @@ rs485_adc_dac_30(Modbus& mb, Array<MQTT::RXbuf>& rxbuf, JSON& mqtt_data, uint8_t
 			double tmp = int_inputs[reg_values[i]];
 			tmp = tmp / (1 << 10) * 1.1; // normalize for ADC value range
 			tmp = tmp * (10000 + 560) / 560; // normalize for input resistors
-			adc[i].set_number(d_to_s(tmp, 3));
+			adc[i] = d_to_json(tmp, 3);
 		}
 		mqtt_data["adc"] = adc;
 		mqtt_data["ref"].set_number(S + int_inputs[9]);
@@ -643,7 +643,7 @@ rs485_adc_dac_30(Modbus& mb, Array<MQTT::RXbuf>& rxbuf, JSON& mqtt_data, uint8_t
 			double tmp = int_outputs[i];
 			tmp = tmp / (1 << 12) * 2.048; // normalize for DAC value range
 			tmp = tmp * 11.0 / 1.0; // normalize for output resistors
-			dac[i].set_number(d_to_s(tmp, 3));
+			dac[i] = d_to_json(tmp, 3);
 		}
 		mqtt_data["dac"] = dac;
 	}
@@ -684,7 +684,7 @@ rs485_adc_dac_2_dacs(Modbus& mb, Array<MQTT::RXbuf>& rxbuf, JSON& mqtt_data, uin
 			double tmp = int_outputs[i];
 			tmp = tmp / (1 << 12) * 2.048; // normalize for DAC value range
 			tmp = tmp * 11.0 / 1.0; // normalize for output resistors
-			dac[i].set_number(d_to_s(tmp, 3));
+			dac[i] = d_to_json(tmp, 3);
 		}
 		mqtt_data["dac"] = dac;
 	}
@@ -702,7 +702,7 @@ rs485_adc_dac_2(Modbus& mb, Array<MQTT::RXbuf>& rxbuf, JSON& mqtt_data, uint8_t 
 			double tmp = int_inputs[i];
 			tmp = tmp / (1 << 12) * 3.3; // normalize for ADC value range
 			tmp = tmp * 11.0 / 1.0; // normalize for input resistors
-			adc[i].set_number(d_to_s(tmp, 3));
+			adc[i] = d_to_json(tmp, 3);
 		}
 		mqtt_data["adc"] = adc;
 	}
@@ -720,7 +720,7 @@ rs485_adcp_dac_2(Modbus& mb, Array<MQTT::RXbuf>& rxbuf, JSON& mqtt_data, uint8_t
 			double tmp = (int32_t)(((uint32_t)int_inputs[i * 2 + 1] << 16) | int_inputs[i * 2]);
 			tmp = tmp / (1 << 22) * (3.3 / 2.0); // normalize for ADC value range
 			tmp = tmp * 11.0 / 1.0; // normalize for input resistors
-			adc[i].set_number(d_to_s(tmp, 3));
+			adc[i] = d_to_json(tmp, 3);
 		}
 		mqtt_data["adc2"] = adc;
 	}
@@ -738,7 +738,7 @@ rs485_adcc_dac_2(Modbus& mb, Array<MQTT::RXbuf>& rxbuf, JSON& mqtt_data, uint8_t
 			double tmp = int_inputs[i];
 			tmp = tmp / (1 << 12) * 3.3; // normalize for ADC value range
 			tmp = tmp / 47.0; // normalize for shunt
-			adc[i].set_number(d_to_s(tmp, 3));
+			adc[i] = d_to_json(tmp, 3);
 		}
 		mqtt_data["adc"] = adc;
 	}
@@ -756,7 +756,7 @@ rs485_adccp_dac_2(Modbus& mb, Array<MQTT::RXbuf>& rxbuf, JSON& mqtt_data, uint8_
 			double tmp = (int32_t)(((uint32_t)int_inputs[i * 2 + 1] << 16) | int_inputs[i * 2]);
 			tmp = tmp / (1 << 22) * (3.3 / 2.0); // normalize for ADC value range
 			tmp = tmp / 47.0; // normalize for shunt
-			adc[i].set_number(d_to_s(tmp, 3));
+			adc[i] = d_to_json(tmp, 3);
 		}
 		mqtt_data["adc2"] = adc;
 	}
@@ -827,8 +827,8 @@ rs485_thermocouple(Modbus& mb, Array<MQTT::RXbuf>& rxbuf, JSON& mqtt_data, uint8
 			sensor["open_error"] = bin_inputs[i * 3];
 			sensor["gnd_short"] = bin_inputs[i * 3 + 1];
 			sensor["vcc_short"] = bin_inputs[i * 3 + 2];
-			sensor["temperature"].set_number(d_to_s(((double)(int16_t)int_inputs[i * 2]) / 4.0, 2));
-			sensor["cold_temperature"].set_number(d_to_s(((double)(int16_t)int_inputs[ i * 2 + 1]) / 16.0, 2));
+			sensor["temperature"] = d_to_json(((double)(int16_t)int_inputs[i * 2]) / 4.0, 2);
+			sensor["cold_temperature"] = d_to_json(((double)(int16_t)int_inputs[ i * 2 + 1]) / 16.0, 2);
 			sensors[i] = sensor;
 		}
 		mqtt_data["thermocouple"] = sensors;
@@ -850,11 +850,11 @@ rs485_ina226(Modbus& mb, Array<MQTT::RXbuf>& rxbuf, JSON& mqtt_data, uint8_t add
 
 			tmp = (uint32_t)int_inputs[0] | ((uint32_t)int_inputs[1] << 16);
 			tmpd = (double)tmp / 1.25 / 1000;
-			sensor["voltage"].set_number(d_to_s(tmpd, 6));
+			sensor["voltage"] = d_to_json(tmpd, 6);
 
 			tmp = (uint32_t)int_inputs[2] | ((uint32_t)int_inputs[3] << 16);
 			tmpd = (double)tmp / 2.5 / 1000.0 / 1000.0;
-			sensor["shunt_voltage"].set_number(d_to_s(tmpd, 6));
+			sensor["shunt_voltage"] = d_to_json(tmpd, 6);
 			sensors[0] = sensor;
 		}
 		mqtt_data["shunts"] = sensors;
@@ -894,7 +894,7 @@ rs485_valve(Modbus& mb, Array<MQTT::RXbuf>& rxbuf, JSON& mqtt_data, uint8_t addr
 
 		double tmpd;
 		tmpd = ((double)(int16_t)val[1]) / 100.0;
-		mqtt_data["position"].set_number(d_to_s(tmpd, 2));
+		mqtt_data["position"] = d_to_json(tmpd, 2);
 	}
 
 	{
@@ -902,11 +902,11 @@ rs485_valve(Modbus& mb, Array<MQTT::RXbuf>& rxbuf, JSON& mqtt_data, uint8_t addr
 
 		double tmpd;
 		tmpd = ((double)(int16_t)val[0]) / 100.0;
-		mqtt_data["sensor_position"].set_number(d_to_s(tmpd, 2));
+		mqtt_data["sensor_position"] = d_to_json(tmpd, 2);
 
 		tmpd = ((double)(int16_t)val[4]) * 3.3 / 32768;
 		tmpd = 27.0 - (tmpd - 0.706) / 0.001721;;
-		mqtt_data["temperature"].set_number(d_to_s(tmpd, 2));
+		mqtt_data["temperature"] = d_to_json(tmpd, 2);
 	}
 }
 

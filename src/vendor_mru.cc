@@ -80,16 +80,16 @@ mru_swg100(Modbus& mb, Array<MQTT::RXbuf>& rxbuf, JSON& mqtt_data, uint8_t addre
 			values["Firmware Version"].set_number((uint32_t)int_inputs[8] << 16 | int_inputs[9]);
 			values["Verstrichene Sekunden seit dem Einschalten"].set_number((uint32_t)int_inputs[10] << 16 | int_inputs[11]);
 			values["Fehlerzähler Modbus-Pakete"].set_number((uint32_t)int_inputs[12] << 16 | int_inputs[13]);
-			values["CH4 umgebung [%] voltage"].set_number(d_to_s(reg_to_f(int_inputs[15], int_inputs[14]), 3));
-			values["CH4 umgebung [% LEL]"].set_number(d_to_s(reg_to_f(int_inputs[17], int_inputs[16]), 3));
-			values["T-sensor [°C/°F]"].set_number(d_to_s(reg_to_f(int_inputs[19], int_inputs[18]), 3));
-			values["Gasdurchfluss [l/h]"].set_number(d_to_s(reg_to_f(int_inputs[21], int_inputs[20]), 3));
-			values["T-Gaskühler [°C/°F]"].set_number(d_to_s(reg_to_f(int_inputs[23], int_inputs[22]), 3));
-			values["Lüfterdrehzahl [U/min]"].set_number(d_to_s(reg_to_f(int_inputs[25], int_inputs[24]), 3));
-			values["Messpumpendrehzahl [U/min]"].set_number(d_to_s(reg_to_f(int_inputs[27], int_inputs[26]), 3));
-			values["P-barometrisch [hPa]"].set_number(d_to_s(reg_to_f(int_inputs[29], int_inputs[28]), 3));
-			values["P-barometrisch [inchHG]"].set_number(d_to_s(reg_to_f(int_inputs[31], int_inputs[30]), 3));
-			values["T-Vor-Gaskühler [°C/°F]"].set_number(d_to_s(reg_to_f(int_inputs[33], int_inputs[32]), 3));
+			values["CH4 umgebung [%] voltage"] = d_to_json(reg_to_f(int_inputs[15], int_inputs[14]), 3);
+			values["CH4 umgebung [% LEL]"] = d_to_json(reg_to_f(int_inputs[17], int_inputs[16]), 3);
+			values["T-sensor [°C/°F]"] = d_to_json(reg_to_f(int_inputs[19], int_inputs[18]), 3);
+			values["Gasdurchfluss [l/h]"] = d_to_json(reg_to_f(int_inputs[21], int_inputs[20]), 3);
+			values["T-Gaskühler [°C/°F]"] = d_to_json(reg_to_f(int_inputs[23], int_inputs[22]), 3);
+			values["Lüfterdrehzahl [U/min]"] = d_to_json(reg_to_f(int_inputs[25], int_inputs[24]), 3);
+			values["Messpumpendrehzahl [U/min]"] = d_to_json(reg_to_f(int_inputs[27], int_inputs[26]), 3);
+			values["P-barometrisch [hPa]"] = d_to_json(reg_to_f(int_inputs[29], int_inputs[28]), 3);
+			values["P-barometrisch [inchHG]"] = d_to_json(reg_to_f(int_inputs[31], int_inputs[30]), 3);
+			values["T-Vor-Gaskühler [°C/°F]"] = d_to_json(reg_to_f(int_inputs[33], int_inputs[32]), 3);
 			mqtt_data["status"] = values;
 		}
 		{
@@ -131,19 +131,19 @@ mru_swg100(Modbus& mb, Array<MQTT::RXbuf>& rxbuf, JSON& mqtt_data, uint8_t addre
 					values["T-Vor-Gaskühler zu hoch"] = (bool)(val & 0x4000);
 					values["T-Vor-Gaskühler zu niedrig"] = (bool)(val & 0x8000);
 				}
-				values["O2 [%]"].set_number(d_to_s(reg_to_f(int_inputs[5], int_inputs[4]), 3));
-				values["CO2 [%]"].set_number(d_to_s(reg_to_f(int_inputs[7], int_inputs[6]), 3));
-				values["CH4 [%]"].set_number(d_to_s(reg_to_f(int_inputs[9], int_inputs[8]), 3));
-				values["H2S [ppm]"].set_number(d_to_s(reg_to_f(int_inputs[11], int_inputs[10]), 3));
-				values["H2 [ppm]"].set_number(d_to_s(reg_to_f(int_inputs[13], int_inputs[12]), 3));
-				values["Heizwert [MJ/kg]"].set_number(d_to_s(reg_to_f(int_inputs[15], int_inputs[14]), 3));
-				values["Brennwert [MJ/kg]"].set_number(d_to_s(reg_to_f(int_inputs[17], int_inputs[16]), 3));
-				values["Heizwert [MJ/m³]"].set_number(d_to_s(reg_to_f(int_inputs[19], int_inputs[18]), 3));
-				values["Brennwert [MJ/m³]"].set_number(d_to_s(reg_to_f(int_inputs[21], int_inputs[20]), 3));
-				values["CO [ppm]"].set_number(d_to_s(reg_to_f(int_inputs[23], int_inputs[22]), 3));
-				values["CH4 [ppm]"].set_number(d_to_s(reg_to_f(int_inputs[25], int_inputs[24]), 3));
-				values["CO2 [ppm]"].set_number(d_to_s(reg_to_f(int_inputs[27], int_inputs[26]), 3));
-				values["N2 [%]"].set_number(d_to_s(reg_to_f(int_inputs[29], int_inputs[28]), 3));
+				values["O2 [%]"] = d_to_json(reg_to_f(int_inputs[5], int_inputs[4]), 3);
+				values["CO2 [%]"] = d_to_json(reg_to_f(int_inputs[7], int_inputs[6]), 3);
+				values["CH4 [%]"] = d_to_json(reg_to_f(int_inputs[9], int_inputs[8]), 3);
+				values["H2S [ppm]"] = d_to_json(reg_to_f(int_inputs[11], int_inputs[10]), 3);
+				values["H2 [ppm]"] = d_to_json(reg_to_f(int_inputs[13], int_inputs[12]), 3);
+				values["Heizwert [MJ/kg]"] = d_to_json(reg_to_f(int_inputs[15], int_inputs[14]), 3);
+				values["Brennwert [MJ/kg]"] = d_to_json(reg_to_f(int_inputs[17], int_inputs[16]), 3);
+				values["Heizwert [MJ/m³]"] = d_to_json(reg_to_f(int_inputs[19], int_inputs[18]), 3);
+				values["Brennwert [MJ/m³]"] = d_to_json(reg_to_f(int_inputs[21], int_inputs[20]), 3);
+				values["CO [ppm]"] = d_to_json(reg_to_f(int_inputs[23], int_inputs[22]), 3);
+				values["CH4 [ppm]"] = d_to_json(reg_to_f(int_inputs[25], int_inputs[24]), 3);
+				values["CO2 [ppm]"] = d_to_json(reg_to_f(int_inputs[27], int_inputs[26]), 3);
+				values["N2 [%]"] = d_to_json(reg_to_f(int_inputs[29], int_inputs[28]), 3);
 				measurements[i] = values;
 			}
 			mqtt_data["measurements"] = measurements;
