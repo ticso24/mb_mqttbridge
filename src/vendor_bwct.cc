@@ -37,27 +37,23 @@
 void
 eth_tpr(Modbus& mb, Array<MQTT::RXbuf>& rxbuf, JSON& mqtt_data, uint8_t address, const String& maintopic, AArray<String>& devdata, JSON& dev_cfg)
 {
-	for (const auto& rx : rxbuf) {
-		if (rx.topic == maintopic + "/cmd") {
-			JSON json;
-			json.parse(rx.message);
-			for (auto const& [key, value]: json.get_object()) {
-				switch(std::hash<String>{}(key)) {
-				case cstrhash("relay"):
-					{
-						auto& relay = value.get_array();
-						for (int64_t x = 0; x <= relay.max && x < 2; x++) {
-							if (relay[x].is_boolean()) {
-								bool val = relay[x];
-								mb.write_coil(address, x, val);
-							}
+	for_each_cmd(rxbuf, maintopic, [&](JSON& json) {
+		for (auto const& [key, value]: json.get_object()) {
+			switch(std::hash<String>{}(key)) {
+			case cstrhash("relay"):
+				{
+					auto& relay = value.get_array();
+					for (int64_t x = 0; x <= relay.max && x < 2; x++) {
+						if (relay[x].is_boolean()) {
+							bool val = relay[x];
+							mb.write_coil(address, x, val);
 						}
 					}
-					break;
 				}
+				break;
 			}
 		}
-	}
+	});
 
 	{
 		auto bin_inputs = mb.read_discrete_inputs(address, 0, 4);
@@ -82,25 +78,21 @@ eth_tpr(Modbus& mb, Array<MQTT::RXbuf>& rxbuf, JSON& mqtt_data, uint8_t address,
 void
 eth_tpr_ldr(Modbus& mb, Array<MQTT::RXbuf>& rxbuf, JSON& mqtt_data, uint8_t address, const String& maintopic, AArray<String>& devdata, JSON& dev_cfg)
 {
-	for (const auto& rx : rxbuf) {
-		if (rx.topic == maintopic + "/cmd") {
-			JSON json;
-			json.parse(rx.message);
-			for (auto const& [key, value]: json.get_object()) {
-				switch(std::hash<String>{}(key)) {
-				case cstrhash("relay"):
-					auto& relay = value.get_array();
-					for (int64_t x = 0; x <= relay.max && x < 2; x++) {
-						if (relay[x].is_boolean()) {
-							bool val = relay[x];
-							mb.write_coil(address, x, val);
-						}
+	for_each_cmd(rxbuf, maintopic, [&](JSON& json) {
+		for (auto const& [key, value]: json.get_object()) {
+			switch(std::hash<String>{}(key)) {
+			case cstrhash("relay"):
+				auto& relay = value.get_array();
+				for (int64_t x = 0; x <= relay.max && x < 2; x++) {
+					if (relay[x].is_boolean()) {
+						bool val = relay[x];
+						mb.write_coil(address, x, val);
 					}
-					break;
 				}
+				break;
 			}
 		}
-	}
+	});
 	{
 		auto bin_inputs = mb.read_discrete_inputs(address, 0, 4);
 		Array<JSON> inputs;
@@ -182,25 +174,21 @@ eth_tpr_ldr(Modbus& mb, Array<MQTT::RXbuf>& rxbuf, JSON& mqtt_data, uint8_t addr
 void
 rs485_jalousie(Modbus& mb, Array<MQTT::RXbuf>& rxbuf, JSON& mqtt_data, uint8_t address, const String& maintopic, AArray<String>& devdata, JSON& dev_cfg)
 {
-	for (const auto& rx : rxbuf) {
-		if (rx.topic == maintopic + "/cmd") {
-			JSON json;
-			json.parse(rx.message);
-			for (auto const& [key, value]: json.get_object()) {
-				switch(std::hash<String>{}(key)) {
-				case cstrhash("relay"):
-					auto& relay = value.get_array();
-					for (int64_t x = 0; x <= relay.max && x < 6; x++) {
-						if (relay[x].is_boolean()) {
-							bool val = relay[x];
-							mb.write_coil(address, x, val);
-						}
+	for_each_cmd(rxbuf, maintopic, [&](JSON& json) {
+		for (auto const& [key, value]: json.get_object()) {
+			switch(std::hash<String>{}(key)) {
+			case cstrhash("relay"):
+				auto& relay = value.get_array();
+				for (int64_t x = 0; x <= relay.max && x < 6; x++) {
+					if (relay[x].is_boolean()) {
+						bool val = relay[x];
+						mb.write_coil(address, x, val);
 					}
-					break;
 				}
+				break;
 			}
 		}
-	}
+	});
 
 	{
 		auto bin_inputs = mb.read_discrete_inputs(address, 0, 8);
@@ -226,25 +214,21 @@ rs485_jalousie(Modbus& mb, Array<MQTT::RXbuf>& rxbuf, JSON& mqtt_data, uint8_t a
 void
 rs485_relais6(Modbus& mb, Array<MQTT::RXbuf>& rxbuf, JSON& mqtt_data, uint8_t address, const String& maintopic, AArray<String>& devdata, JSON& dev_cfg)
 {
-	for (const auto& rx : rxbuf) {
-		if (rx.topic == maintopic + "/cmd") {
-			JSON json;
-			json.parse(rx.message);
-			for (auto const& [key, value]: json.get_object()) {
-				switch(std::hash<String>{}(key)) {
-				case cstrhash("relay"):
-					auto& relay = value.get_array();
-					for (int64_t x = 0; x <= relay.max && x < 6; x++) {
-						if (relay[x].is_boolean()) {
-							bool val = relay[x];
-							mb.write_coil(address, x, val);
-						}
+	for_each_cmd(rxbuf, maintopic, [&](JSON& json) {
+		for (auto const& [key, value]: json.get_object()) {
+			switch(std::hash<String>{}(key)) {
+			case cstrhash("relay"):
+				auto& relay = value.get_array();
+				for (int64_t x = 0; x <= relay.max && x < 6; x++) {
+					if (relay[x].is_boolean()) {
+						bool val = relay[x];
+						mb.write_coil(address, x, val);
 					}
-					break;
 				}
+				break;
 			}
 		}
-	}
+	});
 
 	// XXX no counter support yet
 	{
@@ -319,60 +303,56 @@ eth_io88(Modbus& mb, Array<MQTT::RXbuf>& rxbuf, JSON& mqtt_data, uint8_t address
 		}
 	}
 
-	for (const auto& rx : rxbuf) {
-		if (rx.topic == maintopic + "/cmd") {
-			JSON json;
-			json.parse(rx.message);
-			for (auto const& [key, value]: json.get_object()) {
-				switch(std::hash<String>{}(key)) {
-				case cstrhash("output"):
-					{
-						auto& output = value.get_array();
-						for (int64_t x = 0; x <= output.max && x < 8; x++) {
-							if (output[x].is_boolean()) {
-								bool val = output[x];
-								mb.write_coil(address, x, val);
-							}
+	for_each_cmd(rxbuf, maintopic, [&](JSON& json) {
+		for (auto const& [key, value]: json.get_object()) {
+			switch(std::hash<String>{}(key)) {
+			case cstrhash("output"):
+				{
+					auto& output = value.get_array();
+					for (int64_t x = 0; x <= output.max && x < 8; x++) {
+						if (output[x].is_boolean()) {
+							bool val = output[x];
+							mb.write_coil(address, x, val);
 						}
 					}
-					break;
-				case cstrhash("pwm_enable"):
-					{
-						auto& tmp = value.get_array();
-						for (int64_t x = 0; x <= tmp.max && x < 8; x++) {
-							if (tmp[x].is_boolean()) {
-								bool val = tmp[x];
-								mb.write_coil(address, x + 8, val);
-							}
-						}
-					}
-					break;
-				case cstrhash("pwm_value"):
-					{
-						auto& tmp = value.get_array();
-						for (int64_t x = 0; x <= tmp.max && x < 8; x++) {
-							if (tmp[x].is_number()) {
-								uint16_t val = tmp[x].get_numstr().getll();
-								mb.write_register(address, x, val);
-							}
-						}
-					}
-					break;
-				case cstrhash("pwm_max"):
-					{
-						auto& tmp = value.get_array();
-						for (int64_t x = 0; x <= tmp.max && x < 8; x++) {
-							if (tmp[x].is_number()) {
-								uint16_t val = tmp[x].get_numstr().getll();
-								mb.write_register(address, x + 8, val);
-							}
-						}
-					}
-					break;
 				}
+				break;
+			case cstrhash("pwm_enable"):
+				{
+					auto& tmp = value.get_array();
+					for (int64_t x = 0; x <= tmp.max && x < 8; x++) {
+						if (tmp[x].is_boolean()) {
+							bool val = tmp[x];
+							mb.write_coil(address, x + 8, val);
+						}
+					}
+				}
+				break;
+			case cstrhash("pwm_value"):
+				{
+					auto& tmp = value.get_array();
+					for (int64_t x = 0; x <= tmp.max && x < 8; x++) {
+						if (tmp[x].is_number()) {
+							uint16_t val = tmp[x].get_numstr().getll();
+							mb.write_register(address, x, val);
+						}
+					}
+				}
+				break;
+			case cstrhash("pwm_max"):
+				{
+					auto& tmp = value.get_array();
+					for (int64_t x = 0; x <= tmp.max && x < 8; x++) {
+						if (tmp[x].is_number()) {
+							uint16_t val = tmp[x].get_numstr().getll();
+							mb.write_register(address, x + 8, val);
+						}
+					}
+				}
+				break;
 			}
 		}
-	}
+	});
 
 	{
 		auto bin_inputs = mb.read_discrete_inputs(address, 0, 8);
@@ -485,38 +465,34 @@ eth_io88p(Modbus& mb, Array<MQTT::RXbuf>& rxbuf, JSON& mqtt_data, uint8_t addres
 void
 rs485_io88(Modbus& mb, Array<MQTT::RXbuf>& rxbuf, JSON& mqtt_data, uint8_t address, const String& maintopic, AArray<String>& devdata, JSON& dev_cfg)
 {
-	for (const auto& rx : rxbuf) {
-		if (rx.topic == maintopic + "/cmd") {
-			JSON json;
-			json.parse(rx.message);
-			for (auto const& [key, value]: json.get_object()) {
-				switch(std::hash<String>{}(key)) {
-				case cstrhash("output"):
-					{
-						auto& output = value.get_array();
-						for (int64_t x = 0; x <= output.max && x < 8; x++) {
-							if (output[x].is_boolean()) {
-								bool val = output[x];
-								mb.write_coil(address, x, val);
-							}
+	for_each_cmd(rxbuf, maintopic, [&](JSON& json) {
+		for (auto const& [key, value]: json.get_object()) {
+			switch(std::hash<String>{}(key)) {
+			case cstrhash("output"):
+				{
+					auto& output = value.get_array();
+					for (int64_t x = 0; x <= output.max && x < 8; x++) {
+						if (output[x].is_boolean()) {
+							bool val = output[x];
+							mb.write_coil(address, x, val);
 						}
 					}
-					break;
-				case cstrhash("pwm"):
-					{
-						auto& pwm = value.get_array();
-						for (int64_t x = 0; x <= pwm.max; x++) {
-							if (pwm[x].is_number()) {
-								uint16_t val = pwm[x].get_numstr().getll();
-								mb.write_register(address, x, val);
-							}
-						}
-					}
-					break;
 				}
+				break;
+			case cstrhash("pwm"):
+				{
+					auto& pwm = value.get_array();
+					for (int64_t x = 0; x <= pwm.max; x++) {
+						if (pwm[x].is_number()) {
+							uint16_t val = pwm[x].get_numstr().getll();
+							mb.write_register(address, x, val);
+						}
+					}
+				}
+				break;
 			}
 		}
-	}
+	});
 
 	{
 		auto bin_inputs = mb.read_discrete_inputs(address, 0, 8);
@@ -542,30 +518,26 @@ rs485_io88(Modbus& mb, Array<MQTT::RXbuf>& rxbuf, JSON& mqtt_data, uint8_t addre
 void
 rs485_adc_dac(Modbus& mb, Array<MQTT::RXbuf>& rxbuf, JSON& mqtt_data, uint8_t address, const String& maintopic, AArray<String>& devdata, JSON& dev_cfg)
 {
-	for (const auto& rx : rxbuf) {
-		if (rx.topic == maintopic + "/cmd") {
-			JSON json;
-			json.parse(rx.message);
-			for (auto const& [key, value]: json.get_object()) {
-				switch(std::hash<String>{}(key)) {
-				case cstrhash("dac"):
-					{
-						auto& dac = value.get_array();
-						for (int64_t x = 0; x <= dac.max && x < 2; x++) {
-							if (dac[x].is_number()) {
-								double tmp = dac[x].get_numstr().getd();
-								tmp = tmp / 11.0 * 1.0; // normalize for output resistors
-								tmp = tmp * (1 << 12) / 2.048; // normalize for DAC value range
-								uint16_t val = tmp;
-								mb.write_register(address, x, val);
-							}
+	for_each_cmd(rxbuf, maintopic, [&](JSON& json) {
+		for (auto const& [key, value]: json.get_object()) {
+			switch(std::hash<String>{}(key)) {
+			case cstrhash("dac"):
+				{
+					auto& dac = value.get_array();
+					for (int64_t x = 0; x <= dac.max && x < 2; x++) {
+						if (dac[x].is_number()) {
+							double tmp = dac[x].get_numstr().getd();
+							tmp = tmp / 11.0 * 1.0; // normalize for output resistors
+							tmp = tmp * (1 << 12) / 2.048; // normalize for DAC value range
+							uint16_t val = tmp;
+							mb.write_register(address, x, val);
 						}
 					}
-					break;
 				}
+				break;
 			}
 		}
-	}
+	});
 
 	{
 		auto int_inputs = mb.read_input_registers(address, 0, 10);
@@ -597,30 +569,26 @@ rs485_adc_dac(Modbus& mb, Array<MQTT::RXbuf>& rxbuf, JSON& mqtt_data, uint8_t ad
 void
 rs485_adc_dac_30(Modbus& mb, Array<MQTT::RXbuf>& rxbuf, JSON& mqtt_data, uint8_t address, const String& maintopic, AArray<String>& devdata, JSON& dev_cfg)
 {
-	for (const auto& rx : rxbuf) {
-		if (rx.topic == maintopic + "/cmd") {
-			JSON json;
-			json.parse(rx.message);
-			for (auto const& [key, value]: json.get_object()) {
-				switch(std::hash<String>{}(key)) {
-				case cstrhash("dac"):
-					{
-						auto& dac = value.get_array();
-						for (int64_t x = 0; x <= dac.max && x < 2; x++) {
-							if (dac[x].is_number()) {
-								double tmp = dac[x].get_numstr().getd();
-								tmp = tmp / 11.0 * 1.0; // normalize for output resistors
-								tmp = tmp * (1 << 12) / 2.048; // normalize for DAC value range
-								uint16_t val = tmp;
-								mb.write_register(address, x, val);
-							}
+	for_each_cmd(rxbuf, maintopic, [&](JSON& json) {
+		for (auto const& [key, value]: json.get_object()) {
+			switch(std::hash<String>{}(key)) {
+			case cstrhash("dac"):
+				{
+					auto& dac = value.get_array();
+					for (int64_t x = 0; x <= dac.max && x < 2; x++) {
+						if (dac[x].is_number()) {
+							double tmp = dac[x].get_numstr().getd();
+							tmp = tmp / 11.0 * 1.0; // normalize for output resistors
+							tmp = tmp * (1 << 12) / 2.048; // normalize for DAC value range
+							uint16_t val = tmp;
+							mb.write_register(address, x, val);
 						}
 					}
-					break;
 				}
+				break;
 			}
 		}
-	}
+	});
 
 	{
 		auto int_inputs = mb.read_input_registers(address, 0, 10);
@@ -652,30 +620,26 @@ rs485_adc_dac_30(Modbus& mb, Array<MQTT::RXbuf>& rxbuf, JSON& mqtt_data, uint8_t
 void
 rs485_adc_dac_2_dacs(Modbus& mb, Array<MQTT::RXbuf>& rxbuf, JSON& mqtt_data, uint8_t address, const String& maintopic, AArray<String>& devdata, JSON& dev_cfg)
 {
-	for (const auto& rx : rxbuf) {
-		if (rx.topic == maintopic + "/cmd") {
-			JSON json;
-			json.parse(rx.message);
-			for (auto const& [key, value]: json.get_object()) {
-				switch(std::hash<String>{}(key)) {
-				case cstrhash("dac"):
-					{
-						auto& dac = value.get_array();
-						for (int64_t x = 0; x <= dac.max && x < 2; x++) {
-							if (dac[x].is_number()) {
-								double tmp = dac[x].get_numstr().getd();
-								tmp = tmp / 11.0 * 1.0; // normalize for output resistors
-								tmp = tmp * (1 << 12) / 2.048; // normalize for DAC value range
-								uint16_t val = tmp;
-								mb.write_register(address, x, val);
-							}
+	for_each_cmd(rxbuf, maintopic, [&](JSON& json) {
+		for (auto const& [key, value]: json.get_object()) {
+			switch(std::hash<String>{}(key)) {
+			case cstrhash("dac"):
+				{
+					auto& dac = value.get_array();
+					for (int64_t x = 0; x <= dac.max && x < 2; x++) {
+						if (dac[x].is_number()) {
+							double tmp = dac[x].get_numstr().getd();
+							tmp = tmp / 11.0 * 1.0; // normalize for output resistors
+							tmp = tmp * (1 << 12) / 2.048; // normalize for DAC value range
+							uint16_t val = tmp;
+							mb.write_register(address, x, val);
 						}
 					}
-					break;
 				}
+				break;
 			}
 		}
-	}
+	});
 
 	{
 		auto int_outputs = mb.read_holding_registers(address, 0, 4);
@@ -864,28 +828,24 @@ rs485_ina226(Modbus& mb, Array<MQTT::RXbuf>& rxbuf, JSON& mqtt_data, uint8_t add
 void
 rs485_valve(Modbus& mb, Array<MQTT::RXbuf>& rxbuf, JSON& mqtt_data, uint8_t address, const String& maintopic, AArray<String>& devdata, JSON& dev_cfg)
 {
-	for (const auto& rx : rxbuf) {
-		if (rx.topic == maintopic + "/cmd") {
-			JSON json;
-			json.parse(rx.message);
-			for (auto const& [key, value]: json.get_object()) {
-				switch(std::hash<String>{}(key)) {
-				case cstrhash("speed"):
-					{
-						uint16_t val = value.get_numstr().getll();
-						mb.write_register(address, 0, val);
-					}
-					break;
-				case cstrhash("position"):
-					{
-						double val = value.get_numstr().getd();
-						mb.write_register(address, 1, (int16_t)(val * 100.0));
-					}
-					break;
+	for_each_cmd(rxbuf, maintopic, [&](JSON& json) {
+		for (auto const& [key, value]: json.get_object()) {
+			switch(std::hash<String>{}(key)) {
+			case cstrhash("speed"):
+				{
+					uint16_t val = value.get_numstr().getll();
+					mb.write_register(address, 0, val);
 				}
+				break;
+			case cstrhash("position"):
+				{
+					double val = value.get_numstr().getd();
+					mb.write_register(address, 1, (int16_t)(val * 100.0));
+				}
+				break;
 			}
 		}
-	}
+	});
 
 	{
 		auto val = mb.read_holding_registers(address, 0, 2);
@@ -913,40 +873,36 @@ rs485_valve(Modbus& mb, Array<MQTT::RXbuf>& rxbuf, JSON& mqtt_data, uint8_t addr
 void
 rs485_chamberpump(Modbus& mb, Array<MQTT::RXbuf>& rxbuf, JSON& mqtt_data, uint8_t address, const String& maintopic, AArray<String>& devdata, JSON& dev_cfg)
 {
-	for (const auto& rx : rxbuf) {
-		if (rx.topic == maintopic + "/cmd") {
-			JSON json;
-			json.parse(rx.message);
-			for (auto const& [key, value]: json.get_object()) {
-				switch(std::hash<String>{}(key)) {
-				case cstrhash("triggerlevel_top"):
-					{
-						uint16_t val = value.get_numstr().getll();
-						mb.write_register(address, 0, val);
-					}
-					break;
-				case cstrhash("triggerlevel_bottom"):
-					{
-						uint16_t val = value.get_numstr().getll();
-						mb.write_register(address, 1, val);
-					}
-					break;
-				case cstrhash("start_trigger"):
-					{
-						bool val = value;
-						mb.write_coil(address, 1, val);
-					}
-					break;
-				case cstrhash("auto_start"):
-					{
-						bool val = value;
-						mb.write_coil(address, 0, val);
-					}
-					break;
+	for_each_cmd(rxbuf, maintopic, [&](JSON& json) {
+		for (auto const& [key, value]: json.get_object()) {
+			switch(std::hash<String>{}(key)) {
+			case cstrhash("triggerlevel_top"):
+				{
+					uint16_t val = value.get_numstr().getll();
+					mb.write_register(address, 0, val);
 				}
+				break;
+			case cstrhash("triggerlevel_bottom"):
+				{
+					uint16_t val = value.get_numstr().getll();
+					mb.write_register(address, 1, val);
+				}
+				break;
+			case cstrhash("start_trigger"):
+				{
+					bool val = value;
+					mb.write_coil(address, 1, val);
+				}
+				break;
+			case cstrhash("auto_start"):
+				{
+					bool val = value;
+					mb.write_coil(address, 0, val);
+				}
+				break;
 			}
 		}
-	}
+	});
 
 	{
 		auto int_inputs = mb.read_input_registers(address, 0, 9);
@@ -996,27 +952,23 @@ rs485_chamberpump(Modbus& mb, Array<MQTT::RXbuf>& rxbuf, JSON& mqtt_data, uint8_
 void
 rs485_conductive_level(Modbus& mb, Array<MQTT::RXbuf>& rxbuf, JSON& mqtt_data, uint8_t address, const String& maintopic, AArray<String>& devdata, JSON& dev_cfg)
 {
-	for (const auto& rx : rxbuf) {
-		if (rx.topic == maintopic + "/cmd") {
-			JSON json;
-			json.parse(rx.message);
-			for (auto const& [key, value]: json.get_object()) {
-				switch(std::hash<String>{}(key)) {
-				case cstrhash("output"):
-					{
-						auto& output = value.get_array();
-						for (int64_t x = 0; x <= output.max && x < 4; x++) {
-							if (output[x].is_boolean()) {
-								bool val = output[x];
-								mb.write_coil(address, x, val);
-							}
+	for_each_cmd(rxbuf, maintopic, [&](JSON& json) {
+		for (auto const& [key, value]: json.get_object()) {
+			switch(std::hash<String>{}(key)) {
+			case cstrhash("output"):
+				{
+					auto& output = value.get_array();
+					for (int64_t x = 0; x <= output.max && x < 4; x++) {
+						if (output[x].is_boolean()) {
+							bool val = output[x];
+							mb.write_coil(address, x, val);
 						}
 					}
-					break;
 				}
+				break;
 			}
 		}
-	}
+	});
 
 	{
 		auto int_inputs = mb.read_input_registers(address, 0, 4);

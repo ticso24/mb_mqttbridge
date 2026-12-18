@@ -66,4 +66,35 @@ String d_to_s(double val, int digits = 3);
 JSON d_to_json(double val, int digits = 3);
 void empty(Modbus& mb, Array<MQTT::RXbuf>& rxbuf, JSON& mqtt_data, uint8_t address, const String& maintopic, AArray<String>& devdata, JSON& dev_cfg);
 
+// calls func with the parsed JSON of each command sent to maintopic/cmd;
+// a command that can not be parsed or processed is logged and skipped, so
+// the following commands are still executed, as is an exception response
+// of the device; a missing or broken Modbus answer is passed on, the device
+// is not reachable then
+template <class F>
+void
+for_each_cmd(Array<MQTT::RXbuf>& rxbuf, const String& maintopic, F func)
+{
+	const String cmdtopic = maintopic + "/cmd";
+	for (const auto& rx : rxbuf) {
+		if (rx.topic != cmdtopic) {
+			continue;
+		}
+		try {
+			JSON json;
+			if (!json.parse(rx.message)) {
+				throw Error("empty command");
+			}
+			func(json);
+		} catch (Modbus::Error& e) {
+			if (e.get_errno() == 0) {
+				throw;
+			}
+			syslog(LOG_WARNING, "%s: command failed: %s", maintopic.c_str(), e.what());
+		} catch (std::exception& e) {
+			syslog(LOG_WARNING, "%s: command ignored: %s", maintopic.c_str(), e.what());
+		}
+	}
+}
+
 #endif /* MAIN */

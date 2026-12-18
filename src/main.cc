@@ -166,6 +166,14 @@ ModbusLoop(void * arg)
 
 	Array<MQTT> dev_mqtts;
 	Array<struct timespec> lasttime;
+	// after an error the device is not polled before retrytime, the other
+	// devices on the bus are not delayed by it; the delay doubles with each
+	// failed attempt (1, 2, 4, 8s), as a device without any answer costs all
+	// retries with their timeouts each time, but stays short, a timeout may
+	// have other reasons than a dead device
+	const int max_retrydelay = 8;
+	Array<struct timespec> retrytime;
+	SArray<int> retrydelay;
 
 	for (int64_t dev = 0; dev <= bus_cfg["devices"].get_array().max; dev++) {
 		clock_gettime(CLOCK_MONOTONIC, &lasttime[dev]);
@@ -206,6 +214,15 @@ ModbusLoop(void * arg)
 				mqtt.connect();
 			};
 			MQTT& mqtt = dev_mqtts[dev];
+			if (retrytime[dev].tv_sec != 0) {
+				struct timespec timespecdiff;
+				timespecsub(&retrytime[dev], &now, &timespecdiff);
+				if (timespecdiff.tv_sec >= 0) {
+					continue;
+				}
+				retrytime[dev].tv_sec = 0;
+				retrytime[dev].tv_nsec = 0;
+			}
 			try {
 				if (!devdata[dev].contains("vendor")) {
 					String vendor;
@@ -313,10 +330,13 @@ ModbusLoop(void * arg)
 					mqtt.publish(maintopic + "/data", mqtt_data.generate(), false, false, qos);
 					mqtt.publish(maintopic + "/status", "online", false, false, qos);
 					lasttime[dev] = now;
+					retrydelay[dev] = 0;
 				}
 			} catch(...) {
 				mqtt.publish(maintopic + "/status", "offline", false, false, qos);
-				sleep(1);
+				retrydelay[dev] = (retrydelay[dev] == 0) ? 1 : std::min(retrydelay[dev] * 2, max_retrydelay);
+				clock_gettime(CLOCK_MONOTONIC, &retrytime[dev]);
+				retrytime[dev].tv_sec += retrydelay[dev];
 			}
 		}
 

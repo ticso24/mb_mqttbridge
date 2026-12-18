@@ -37,24 +37,20 @@
 void
 trucki_sun1000(Modbus& mb, Array<MQTT::RXbuf>& rxbuf, JSON& mqtt_data, uint8_t address, const String& maintopic, AArray<String>& devdata, JSON& dev_cfg)
 {
-	for (const auto& rx : rxbuf) {
-		if (rx.topic == maintopic + "/cmd") {
-			JSON json;
-			json.parse(rx.message);
-			for (auto const& [key, value]: json.get_object()) {
-				switch(std::hash<String>{}(key)) {
-				case cstrhash("set power"):
-					if (value.is_number()) {
-						double tmp = value.get_numstr().getd();
-						tmp = tmp * 10.0;
-						uint16_t val = tmp;
-						mb.write_register(address, 0, val);
-					}
-					break;
+	for_each_cmd(rxbuf, maintopic, [&](JSON& json) {
+		for (auto const& [key, value]: json.get_object()) {
+			switch(std::hash<String>{}(key)) {
+			case cstrhash("set power"):
+				if (value.is_number()) {
+					double tmp = value.get_numstr().getd();
+					tmp = tmp * 10.0;
+					uint16_t val = tmp;
+					mb.write_register(address, 0, val);
 				}
+				break;
 			}
 		}
-	}
+	});
 
 	{
 		auto int_inputs = mb.read_holding_registers(address, 0, 8);
