@@ -37,10 +37,10 @@
 void
 eth_tpr(Modbus& mb, Array<MQTT::RXbuf>& rxbuf, JSON& mqtt_data, uint8_t address, const String& maintopic, AArray<String>& devdata, JSON& dev_cfg)
 {
-	for (int64_t i = 0; i <= rxbuf.max; i++) {
-		if (rxbuf[i].topic == maintopic + "/cmd") {
+	for (const auto& rx : rxbuf) {
+		if (rx.topic == maintopic + "/cmd") {
 			JSON json;
-			json.parse(rxbuf[i].message);
+			json.parse(rx.message);
 			for (auto const& [key, value]: json.get_object()) {
 				switch(std::hash<String>{}(key)) {
 				case cstrhash("relay"):
@@ -82,10 +82,10 @@ eth_tpr(Modbus& mb, Array<MQTT::RXbuf>& rxbuf, JSON& mqtt_data, uint8_t address,
 void
 eth_tpr_ldr(Modbus& mb, Array<MQTT::RXbuf>& rxbuf, JSON& mqtt_data, uint8_t address, const String& maintopic, AArray<String>& devdata, JSON& dev_cfg)
 {
-	for (int64_t i = 0; i <= rxbuf.max; i++) {
-		if (rxbuf[i].topic == maintopic + "/cmd") {
+	for (const auto& rx : rxbuf) {
+		if (rx.topic == maintopic + "/cmd") {
 			JSON json;
-			json.parse(rxbuf[i].message);
+			json.parse(rx.message);
 			for (auto const& [key, value]: json.get_object()) {
 				switch(std::hash<String>{}(key)) {
 				case cstrhash("relay"):
@@ -182,10 +182,10 @@ eth_tpr_ldr(Modbus& mb, Array<MQTT::RXbuf>& rxbuf, JSON& mqtt_data, uint8_t addr
 void
 rs485_jalousie(Modbus& mb, Array<MQTT::RXbuf>& rxbuf, JSON& mqtt_data, uint8_t address, const String& maintopic, AArray<String>& devdata, JSON& dev_cfg)
 {
-	for (int64_t i = 0; i <= rxbuf.max; i++) {
-		if (rxbuf[i].topic == maintopic + "/cmd") {
+	for (const auto& rx : rxbuf) {
+		if (rx.topic == maintopic + "/cmd") {
 			JSON json;
-			json.parse(rxbuf[i].message);
+			json.parse(rx.message);
 			for (auto const& [key, value]: json.get_object()) {
 				switch(std::hash<String>{}(key)) {
 				case cstrhash("relay"):
@@ -226,10 +226,10 @@ rs485_jalousie(Modbus& mb, Array<MQTT::RXbuf>& rxbuf, JSON& mqtt_data, uint8_t a
 void
 rs485_relais6(Modbus& mb, Array<MQTT::RXbuf>& rxbuf, JSON& mqtt_data, uint8_t address, const String& maintopic, AArray<String>& devdata, JSON& dev_cfg)
 {
-	for (int64_t i = 0; i <= rxbuf.max; i++) {
-		if (rxbuf[i].topic == maintopic + "/cmd") {
+	for (const auto& rx : rxbuf) {
+		if (rx.topic == maintopic + "/cmd") {
 			JSON json;
-			json.parse(rxbuf[i].message);
+			json.parse(rx.message);
 			for (auto const& [key, value]: json.get_object()) {
 				switch(std::hash<String>{}(key)) {
 				case cstrhash("relay"):
@@ -319,10 +319,10 @@ eth_io88(Modbus& mb, Array<MQTT::RXbuf>& rxbuf, JSON& mqtt_data, uint8_t address
 		}
 	}
 
-	for (int64_t i = 0; i <= rxbuf.max; i++) {
-		if (rxbuf[i].topic == maintopic + "/cmd") {
+	for (const auto& rx : rxbuf) {
+		if (rx.topic == maintopic + "/cmd") {
 			JSON json;
-			json.parse(rxbuf[i].message);
+			json.parse(rx.message);
 			for (auto const& [key, value]: json.get_object()) {
 				switch(std::hash<String>{}(key)) {
 				case cstrhash("output"):
@@ -485,10 +485,10 @@ eth_io88p(Modbus& mb, Array<MQTT::RXbuf>& rxbuf, JSON& mqtt_data, uint8_t addres
 void
 rs485_io88(Modbus& mb, Array<MQTT::RXbuf>& rxbuf, JSON& mqtt_data, uint8_t address, const String& maintopic, AArray<String>& devdata, JSON& dev_cfg)
 {
-	for (int64_t i = 0; i <= rxbuf.max; i++) {
-		if (rxbuf[i].topic == maintopic + "/cmd") {
+	for (const auto& rx : rxbuf) {
+		if (rx.topic == maintopic + "/cmd") {
 			JSON json;
-			json.parse(rxbuf[i].message);
+			json.parse(rx.message);
 			for (auto const& [key, value]: json.get_object()) {
 				switch(std::hash<String>{}(key)) {
 				case cstrhash("output"):
@@ -542,10 +542,10 @@ rs485_io88(Modbus& mb, Array<MQTT::RXbuf>& rxbuf, JSON& mqtt_data, uint8_t addre
 void
 rs485_adc_dac(Modbus& mb, Array<MQTT::RXbuf>& rxbuf, JSON& mqtt_data, uint8_t address, const String& maintopic, AArray<String>& devdata, JSON& dev_cfg)
 {
-	for (int64_t i = 0; i <= rxbuf.max; i++) {
-		if (rxbuf[i].topic == maintopic + "/cmd") {
+	for (const auto& rx : rxbuf) {
+		if (rx.topic == maintopic + "/cmd") {
 			JSON json;
-			json.parse(rxbuf[i].message);
+			json.parse(rx.message);
 			for (auto const& [key, value]: json.get_object()) {
 				switch(std::hash<String>{}(key)) {
 				case cstrhash("dac"):
@@ -597,10 +597,10 @@ rs485_adc_dac(Modbus& mb, Array<MQTT::RXbuf>& rxbuf, JSON& mqtt_data, uint8_t ad
 void
 rs485_adc_dac_30(Modbus& mb, Array<MQTT::RXbuf>& rxbuf, JSON& mqtt_data, uint8_t address, const String& maintopic, AArray<String>& devdata, JSON& dev_cfg)
 {
-	for (int64_t i = 0; i <= rxbuf.max; i++) {
-		if (rxbuf[i].topic == maintopic + "/cmd") {
+	for (const auto& rx : rxbuf) {
+		if (rx.topic == maintopic + "/cmd") {
 			JSON json;
-			json.parse(rxbuf[i].message);
+			json.parse(rx.message);
 			for (auto const& [key, value]: json.get_object()) {
 				switch(std::hash<String>{}(key)) {
 				case cstrhash("dac"):
@@ -652,10 +652,10 @@ rs485_adc_dac_30(Modbus& mb, Array<MQTT::RXbuf>& rxbuf, JSON& mqtt_data, uint8_t
 void
 rs485_adc_dac_2_dacs(Modbus& mb, Array<MQTT::RXbuf>& rxbuf, JSON& mqtt_data, uint8_t address, const String& maintopic, AArray<String>& devdata, JSON& dev_cfg)
 {
-	for (int64_t i = 0; i <= rxbuf.max; i++) {
-		if (rxbuf[i].topic == maintopic + "/cmd") {
+	for (const auto& rx : rxbuf) {
+		if (rx.topic == maintopic + "/cmd") {
 			JSON json;
-			json.parse(rxbuf[i].message);
+			json.parse(rx.message);
 			for (auto const& [key, value]: json.get_object()) {
 				switch(std::hash<String>{}(key)) {
 				case cstrhash("dac"):
@@ -864,10 +864,10 @@ rs485_ina226(Modbus& mb, Array<MQTT::RXbuf>& rxbuf, JSON& mqtt_data, uint8_t add
 void
 rs485_valve(Modbus& mb, Array<MQTT::RXbuf>& rxbuf, JSON& mqtt_data, uint8_t address, const String& maintopic, AArray<String>& devdata, JSON& dev_cfg)
 {
-	for (int64_t i = 0; i <= rxbuf.max; i++) {
-		if (rxbuf[i].topic == maintopic + "/cmd") {
+	for (const auto& rx : rxbuf) {
+		if (rx.topic == maintopic + "/cmd") {
 			JSON json;
-			json.parse(rxbuf[i].message);
+			json.parse(rx.message);
 			for (auto const& [key, value]: json.get_object()) {
 				switch(std::hash<String>{}(key)) {
 				case cstrhash("speed"):
@@ -913,10 +913,10 @@ rs485_valve(Modbus& mb, Array<MQTT::RXbuf>& rxbuf, JSON& mqtt_data, uint8_t addr
 void
 rs485_chamberpump(Modbus& mb, Array<MQTT::RXbuf>& rxbuf, JSON& mqtt_data, uint8_t address, const String& maintopic, AArray<String>& devdata, JSON& dev_cfg)
 {
-	for (int64_t i = 0; i <= rxbuf.max; i++) {
-		if (rxbuf[i].topic == maintopic + "/cmd") {
+	for (const auto& rx : rxbuf) {
+		if (rx.topic == maintopic + "/cmd") {
 			JSON json;
-			json.parse(rxbuf[i].message);
+			json.parse(rx.message);
 			for (auto const& [key, value]: json.get_object()) {
 				switch(std::hash<String>{}(key)) {
 				case cstrhash("triggerlevel_top"):
@@ -996,10 +996,10 @@ rs485_chamberpump(Modbus& mb, Array<MQTT::RXbuf>& rxbuf, JSON& mqtt_data, uint8_
 void
 rs485_conductive_level(Modbus& mb, Array<MQTT::RXbuf>& rxbuf, JSON& mqtt_data, uint8_t address, const String& maintopic, AArray<String>& devdata, JSON& dev_cfg)
 {
-	for (int64_t i = 0; i <= rxbuf.max; i++) {
-		if (rxbuf[i].topic == maintopic + "/cmd") {
+	for (const auto& rx : rxbuf) {
+		if (rx.topic == maintopic + "/cmd") {
 			JSON json;
-			json.parse(rxbuf[i].message);
+			json.parse(rx.message);
 			for (auto const& [key, value]: json.get_object()) {
 				switch(std::hash<String>{}(key)) {
 				case cstrhash("output"):

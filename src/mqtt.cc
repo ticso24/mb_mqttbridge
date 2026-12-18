@@ -141,8 +141,8 @@ MQTT::connect_callback(int result)
 {
 	if (result == 0) {
 		subscribtion_mtx.lock();
-		for (int64_t i = 0; i <= subscribtions.max; i++) {
-			mosquitto_subscribe(mosq, NULL, subscribtions[i].c_str(), 0);
+		for (const auto& topic : subscribtions) {
+			mosquitto_subscribe(mosq, NULL, topic.c_str(), 0);
 		}
 		String willtopic = maintopic + "/status";
 		if (autoonline) {
