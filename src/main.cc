@@ -31,15 +31,9 @@
 #include "main.h"
 #include <bwctmb/bwctmb.h>
 #include <mosquitto.h>
+#include <bwctmb/mbdevice.h>
 #include "mqtt.h"
-#include "vendor_bwct.h"
-#include "vendor_epever.h"
-#include "vendor_zgej.h"
-#include "vendor_eastron.h"
-#include "vendor_mru.h"
-#include "vendor_trucki.h"
 
-AArray<AArray<void (*)(Modbus& mb, Array<MQTT::RXbuf>& rxbuf, JSON& mqtt_data, uint8_t address, const String& maintopic, AArray<String>& devdata, JSON& dev_cfg)>> devfunctions;
 static std::shared_ptr<JSON> config;
 static MQTT main_mqtt;
 
@@ -66,35 +60,6 @@ sighandler(int sig)
 	}
 }
 
-float
-reg_to_f (uint16_t d0, uint16_t d1) {
-	// d0 is the low word, d1 the high word of an IEEE754 single
-	uint32_t i = (uint32_t)d1 << 16 | d0;
-	float f;
-	static_assert(sizeof(f) == sizeof(i), "float must be 32 bit");
-	memcpy(&f, &i, sizeof(f));
-	return f;
-}
-
-String
-d_to_s(double val, int digits)
-{
-	String ret;
-	ret.printf("%.*lf", digits, val);
-
-	return ret;
-}
-
-JSON
-d_to_json(double val, int digits)
-{
-	JSON ret;
-	if (std::isfinite(val)) {
-		ret.set_number(d_to_s(val, digits));
-	}
-	return ret;
-}
-
 static String
 cfg_str(const JSON& cfg, const String& name, const String& def = "")
 {
@@ -106,41 +71,6 @@ cfg_str(const JSON& cfg, const String& name, const String& def = "")
 	}
 	String ret = cfg[name];
 	return ret;
-}
-
-void
-empty(Modbus& mb, Array<MQTT::RXbuf>& rxbuf, JSON& mqtt_data, uint8_t address, const String& maintopic, AArray<String>& devdata, JSON& dev_cfg)
-{
-}
-
-// Read Device Identification: devices following the Modbus specification use
-// MEI type 0x0e, older BWCT devices 0x0d, both answer a type they do not know
-// with a Modbus exception; the variant that worked is kept in devdata and tried
-// first next time, the other one is still tried, e.g. after a device exchange
-static String
-identification(Modbus& mb, uint8_t address, uint8_t num, AArray<String>& devdata)
-{
-	const bool legacy_first = (devdata.contains("identification") && devdata["identification"] == "legacy");
-	String firstmsg;
-	for (int attempt = 0; attempt < 2; attempt++) {
-		const bool legacy = (attempt == 0) ? legacy_first : !legacy_first;
-		try {
-			String ret = legacy ? mb.identification_legacy(address, num) : mb.identification(address, num);
-			devdata["identification"] = legacy ? "legacy" : "standard";
-			return ret;
-		} catch (Modbus::Error& e) {
-			if (e.get_errno() == 0) {
-				// no exception response (timeout, broken answer): no retry
-				throw;
-			}
-			if (attempt == 0) {
-				firstmsg = e.what();
-			} else {
-				throw Error(S + firstmsg + ", other variant: " + e.what());
-			}
-		}
-	}
-	throw Error("identification: not reached");
 }
 
 void*
@@ -174,6 +104,8 @@ ModbusLoop(void * arg)
 	const int max_retrydelay = 8;
 	Array<struct timespec> retrytime;
 	SArray<int> retrydelay;
+	// identification, device file and state of each device
+	std::map<int64_t, std::unique_ptr<ModbusDevice>> devices;
 
 	for (int64_t dev = 0; dev <= bus_cfg["devices"].get_array().max; dev++) {
 		clock_gettime(CLOCK_MONOTONIC, &lasttime[dev]);
@@ -224,65 +156,38 @@ ModbusLoop(void * arg)
 				retrytime[dev].tv_nsec = 0;
 			}
 			try {
-				if (!devdata[dev].contains("vendor")) {
-					String vendor;
-					if (dev_cfg.contains("vendor")) {
-						String tmp = dev_cfg["vendor"];
-						vendor = tmp;
-					} else {
-						vendor = identification(mb, address, 0, devdata[dev]);
-					}
-					devdata[dev]["vendor"] = vendor;
+				auto& device = devices[dev];
+				if (device == nullptr) {
+					device.reset(new ModbusDevice(address, dev_cfg, maintopic));
 				}
-				String vendor = devdata[dev]["vendor"];
-				if (!devdata[dev].contains("product")) {
-					String product;
-					if (dev_cfg.contains("product")) {
-						String tmp = dev_cfg["product"];
-						product = tmp;
-					} else {
-						product = identification(mb, address, 1, devdata[dev]);
+				device->identify(mb);
+				const String& vendor = device->vendor;
+				const String& product = device->product;
+				const DeviceDesc* desc = device->desc.get();
+				if (!product.empty() && !vendor.empty() && desc == NULL) {
+					// no device file for this device: skip it without throwing,
+					// the catch below would sleep and block the whole bus
+					if (!devdata[dev].contains("unsupported")) {
+						devdata[dev]["unsupported"] = "1";
+						syslog(LOG_WARNING, "%s: no device file for %s %s, device ignored",
+						    maintopic.c_str(), vendor.c_str(), product.c_str());
+						lasttime[dev].tv_sec = 0;
+						lasttime[dev].tv_nsec = 0;
 					}
-					devdata[dev]["product"] = product;
-				}
-				String product = devdata[dev]["product"];
-				if (!product.empty() && !vendor.empty()) {
-					if (!devfunctions.contains(vendor) || !devfunctions[vendor].contains(product)) {
-						// no handler for this device: skip it without throwing,
-						// the catch below would sleep and block the whole bus
-						if (!devdata[dev].contains("unsupported")) {
-							devdata[dev]["unsupported"] = "1";
-							syslog(LOG_WARNING, "%s: unknown product %s %s, device ignored",
-							    maintopic.c_str(), vendor.c_str(), product.c_str());
-							lasttime[dev].tv_sec = 0;
-							lasttime[dev].tv_nsec = 0;
-						}
-						// report status at a low rate only
-						struct timespec timespecdiff;
-						timespecsub(&now, &lasttime[dev], &timespecdiff);
-						if (timespecdiff.tv_sec >= 60 || lasttime[dev].tv_sec == 0) {
-							mqtt.publish(maintopic + "/status", "offline", false, false, qos);
-							lasttime[dev] = now;
-						}
-						continue;
+					// report status at a low rate only
+					struct timespec timespecdiff;
+					timespecsub(&now, &lasttime[dev], &timespecdiff);
+					if (timespecdiff.tv_sec >= 60 || lasttime[dev].tv_sec == 0) {
+						mqtt.publish(maintopic + "/status", "offline", false, false, qos);
+						lasttime[dev] = now;
 					}
-				}
-				if (!devdata[dev].contains("version")) {
-					String version;
-					if (dev_cfg.contains("version")) {
-						String tmp = dev_cfg["version"];
-						version = tmp;
-					} else {
-						version = identification(mb, address, 2, devdata[dev]);
-					}
-					devdata[dev]["version"] = version;
+					continue;
 				}
 				if (devdata[dev]["maintopic"].empty()) {
 					// at this stage we know the device and can handle incoming data
 					devdata[dev]["maintopic"] = maintopic;
-					String product = devdata[dev]["product"];
-					if (!product.empty()) {
-						// only suscribe, if we have a handler function
+					if (desc != NULL) {
+						// only subscribe, if we can handle commands
 						mqtt.subscribe(maintopic + "/cmd");
 					}
 				}
@@ -299,18 +204,15 @@ ModbusLoop(void * arg)
 					poll = false;
 				}
 				if (poll) {
-					if (devdata[dev].contains("vendor")) {
-						mqtt_data["vendor"] = devdata[dev]["vendor"];
-					}
-					if (devdata[dev].contains("product")) {
-						mqtt_data["product"] = devdata[dev]["product"];
-					}
-					if (devdata[dev].contains("version")) {
-						mqtt_data["version"] = devdata[dev]["version"];
-					}
-					if (!product.empty() && !vendor.empty()) {
+					mqtt_data["vendor"] = vendor;
+					mqtt_data["product"] = product;
+					mqtt_data["version"] = device->version;
+					if (desc != NULL) {
 						auto rxbuf = mqtt.get_rxbuf();
-						(*devfunctions[vendor][product])(mb, rxbuf, mqtt_data, address, maintopic, devdata[dev], dev_cfg);
+						for_each_cmd(rxbuf, maintopic, [&](JSON& json) {
+							device->command(mb, json);
+						});
+						device->poll(mb, mqtt_data);
 					}
 					{
 						struct timespec tp;
@@ -403,6 +305,39 @@ main(int argc, char *argv[]) {
 		exit(1);
 	}
 
+	// load and check all device files before daemonizing, errors are
+	// still visible then
+	try {
+		// shipped files first, local ones may replace or extend them
+		std::vector<String> dirs = devicefiles_default_dirs();
+		if (cfg.contains("device_dir")) {
+			dirs.clear();
+			const JSON& dd = cfg["device_dir"];
+			if (dd.is_array()) {
+				for (const auto& d : dd.get_array()) {
+					dirs.push_back(d.get_str());
+				}
+			} else {
+				dirs.push_back(dd.get_str());
+			}
+		}
+		devicefiles_load_dirs(dirs);
+		for (const auto& bus : cfg["modbuses"].get_array()) {
+			if (!bus.contains("devices")) {
+				continue;
+			}
+			for (const auto& dev : bus["devices"].get_array()) {
+				if (dev.contains("device_file")) {
+					devicefile_load(dev["device_file"].get_str());
+				}
+			}
+		}
+	} catch (std::exception& e) {
+		fprintf(stderr, "%s\n", e.what());
+		syslog(LOG_ERR, "%s", e.what());
+		exit(1);
+	}
+
 	if (!debug) {
 		if (daemon(0, 0) != 0) {
 			syslog(LOG_ERR, "daemon failed: %s", strerror(errno));
@@ -447,14 +382,6 @@ main(int argc, char *argv[]) {
 		mqtt_data["version"] = String(MB_MQTTBRIDGE_VERSION);
 		main_mqtt.publish(maintopic + "/data", mqtt_data.generate(), true);
 	}
-
-	// register devicefunctions
-	bwct_register();
-	epever_register();
-	zgej_register();
-	eastron_register();
-	mru_register();
-	trucki_register();
 
 	// start poll loops
 	JSON& modbuses = cfg["modbuses"];

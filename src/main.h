@@ -58,14 +58,6 @@ void usage(void);
 void siginit(void);
 void sighandler(int sig);
 
-extern AArray<AArray<void (*)(Modbus& mb, Array<MQTT::RXbuf>& rxbuf, JSON& mqtt_data, uint8_t address, const String& maintopic, AArray<String>& devdata, JSON& dev_cfg)>> devfunctions;
-
-float reg_to_f (uint16_t d0, uint16_t d1);
-String d_to_s(double val, int digits = 3);
-// a JSON number, null for NaN and Inf, which JSON can not represent
-JSON d_to_json(double val, int digits = 3);
-void empty(Modbus& mb, Array<MQTT::RXbuf>& rxbuf, JSON& mqtt_data, uint8_t address, const String& maintopic, AArray<String>& devdata, JSON& dev_cfg);
-
 // calls func with the parsed JSON of each command sent to maintopic/cmd;
 // a command that can not be parsed or processed is logged and skipped, so
 // the following commands are still executed, as is an exception response

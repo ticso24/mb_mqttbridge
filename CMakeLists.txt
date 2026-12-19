@@ -13,7 +13,7 @@ include(GNUInstallDirs)
 # minimum library versions, bwctmb::bwctmb brings bwct::bwct and all
 # its dependencies
 find_package(bwct 0.23 REQUIRED)
-find_package(bwctmb 0.23 REQUIRED)
+find_package(bwctmb 0.24 REQUIRED)
 
 # libmosquitto: prefer pkg-config, fall back to a plain library search
 find_package(PkgConfig QUIET)
@@ -42,12 +42,6 @@ target_sources(${PROJECT_NAME}
 	PRIVATE
 		src/main.cc
 		src/mqtt.cc
-		src/vendor_bwct.cc
-		src/vendor_eastron.cc
-		src/vendor_epever.cc
-		src/vendor_mru.cc
-		src/vendor_trucki.cc
-		src/vendor_zgej.cc
 )
 
 target_compile_definitions(${PROJECT_NAME}

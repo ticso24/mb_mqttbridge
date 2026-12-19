@@ -15,6 +15,13 @@ make
 make install
 ```
 
+## Devices
+
+The devices are described by the JSON device files of libbwctmb, installed in
+`/usr/local/share/bwctmb/devices`; own files go to
+`/usr/local/etc/bwctmb/devices`. See `devices/README.md` of
+[libbwctmb](https://github.com/ticso24/libbwctmb).
+
 ## Source Code
 
 The source code is available under
