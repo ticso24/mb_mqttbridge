@@ -130,7 +130,7 @@ MQTT::subscribe(const String& topic)
 }
 
 void
-MQTT::int_connect_callback(struct mosquitto *mosq, void *obj, int result)
+MQTT::int_connect_callback(struct mosquitto * /* mosq */, void *obj, int result)
 {
 	MQTT* me = (MQTT*)obj;
 	me->connect_callback(result);
@@ -153,7 +153,7 @@ MQTT::connect_callback(int result)
 }
 
 void
-MQTT::int_message_callback(struct mosquitto *mosq, void *obj, const struct mosquitto_message *message)
+MQTT::int_message_callback(struct mosquitto * /* mosq */, void *obj, const struct mosquitto_message *message)
 {
 	MQTT* me = (MQTT*)obj;
 

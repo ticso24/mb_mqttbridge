@@ -48,8 +48,8 @@ public:
 			data = arg;
 		}
 		Datawrapper(const Datawrapper& arg)
+		    : Base(arg), data(arg.data)
 		{
-			data = arg.data;
 		}
 		Datawrapper(Datawrapper&& arg)
 		{
@@ -58,17 +58,17 @@ public:
 		~Datawrapper()
 		{
 		}
-		Datawrapper operator= (const String& arg)
+		Datawrapper& operator= (const String& arg)
 		{
 			data = arg;
 			return *this;
 		}
-		Datawrapper operator= (const Datawrapper& arg)
+		Datawrapper& operator= (const Datawrapper& arg)
 		{
 			data = arg.data;
 			return *this;
 		}
-		Datawrapper operator= (Datawrapper&& arg)
+		Datawrapper& operator= (Datawrapper&& arg)
 		{
 			std::swap(data, arg.data);
 			return *this;
